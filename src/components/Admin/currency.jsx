@@ -1,6 +1,5 @@
 import React, { useState, } from 'react'
 import { Form, Input, Button, Select, Row,Col, Table, Popconfirm } from "antd";
-import AdminLayout from "../Shared/Layouts/AdminLayout"
 import { DeleteOutlined, DollarCircleOutlined, EditOutlined, FileTextOutlined, } from "@ant-design/icons";
 import { toast } from 'react-toastify';
 
@@ -201,7 +200,7 @@ const currencies = curdata.map((item) => ({
   country: item.country,
 }));
   return (
-   <AdminLayout>
+
   <div className="w-full bg-white p-2 md:p-4">
 
     {/* PAGE HEADER */}
@@ -372,7 +371,7 @@ const currencies = curdata.map((item) => ({
       />
     </div>
   </div>
-</AdminLayout>
+
   )
 }
 

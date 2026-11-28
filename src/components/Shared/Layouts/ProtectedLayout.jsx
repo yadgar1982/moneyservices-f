@@ -1,38 +1,38 @@
+
 import { Navigate, Outlet } from "react-router-dom";
 import { useEffect, useState } from "react";
-import {http} from "../../Modules/http"
+import { http } from "../../Modules/http";
 
-const ProtectedLayout = () => {
-
-  const httpReq=http();
+const ProtectedLayout = ({ allowedRoles = ["user", "power"] }) => {
   const [loading, setLoading] = useState(true);
-  const [authenticated, setAuthenticated] = useState(false);
+  const [authorized, setAuthorized] = useState(false);
 
   useEffect(() => {
     const checkSession = async () => {
       try {
-        const { data } = await httpReq.get("/api/auth/session");
+        const { data } = await http().get("/api/auth/session");
 
-        if (data.authenticated) {
-          setAuthenticated(true);
+        if (
+          data.authenticated &&
+          allowedRoles.includes(data.user.role)
+        ) {
+          setAuthorized(true);
         } else {
-          setAuthenticated(false);
+          setAuthorized(false);
         }
       } catch (error) {
-        setAuthenticated(false);
+        setAuthorized(false);
       } finally {
         setLoading(false);
       }
     };
 
     checkSession();
-  }, []);
+  }, [allowedRoles]);
 
-  if (loading) {
-    return <div>Loading...</div>;
-  }
+  if (loading) return <div>Loading...</div>;
 
-  if (!authenticated) {
+  if (!authorized) {
     return <Navigate to="/404" replace />;
   }
 

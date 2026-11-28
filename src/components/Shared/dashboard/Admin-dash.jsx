@@ -53,7 +53,7 @@ import {
 const API_URL = import.meta.env.VITE_API_URL;
 const myBrand = JSON.parse(localStorage.getItem("branding"));
 const myLogo = "/assets/logo.png";
-import HomeLayout from "../Layouts/AdminLayout";
+
 import { fetchTransaction } from "../../../redux/slices/transactionSlice";
 import { fetchUsers } from "../../../redux/slices/customerSlice";
 import { fetchCurrency } from "../../../redux/slices/currencySlice";
@@ -4042,7 +4042,7 @@ const getGreeting = () => {
   };
 
   return (
-    <HomeLayout>
+    <div>
       <style>{`
         .custom-light-table .ant-table {
           background: #ffffff;
@@ -5575,7 +5575,7 @@ const getGreeting = () => {
           />
         </div>
       )}
-    </HomeLayout>
+    </div>
   );
 };
 

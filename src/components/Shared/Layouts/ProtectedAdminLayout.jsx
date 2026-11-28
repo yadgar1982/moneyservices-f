@@ -1,7 +1,7 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { http } from "../../Modules/http";
-
+import AdminLayout from "./AdminLayout";
 const ProtectedAdminLayout = () => {
   const [loading, setLoading] = useState(true);
   const [authorized, setAuthorized] = useState(false);
@@ -34,7 +34,11 @@ const ProtectedAdminLayout = () => {
     return <Navigate to="/404" replace />;
   }
 
-  return <Outlet />;
+  return (
+  <AdminLayout>
+    <Outlet />
+  </AdminLayout>
+);
 };
 
 export default ProtectedAdminLayout;

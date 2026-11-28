@@ -1,13 +1,5 @@
 import React, { useEffect, useState } from "react";
-import {
-  Card,
-  Form,
-  Input,
-  Button,
-  Checkbox,
-  Typography,
-  Modal,
-} from "antd";
+import { Card, Form, Input, Button, Checkbox, Typography, Modal } from "antd";
 import { useNavigate } from "react-router-dom";
 import {
   UserOutlined,
@@ -45,7 +37,7 @@ const Login = () => {
     dedupingInterval: 10000,
   });
 
- const myLogo = "/assets/logo.png";
+  const myLogo = "/assets/logo.png";
   useEffect(() => {
     if (brandingData) {
       setBranding(brandingData.data);
@@ -77,6 +69,8 @@ const Login = () => {
       }
 
       const { user } = data;
+      console.log("LOGIN USER:", user);
+      console.log("LOGIN ROLE:", user.role);
       localStorage.setItem("userInfo", JSON.stringify(user));
 
       const branding = await httpReq.get("/api/branding/read", {
@@ -93,31 +87,33 @@ const Login = () => {
         if (current >= 100) {
           clearInterval(interval);
 
-          //  NAVIGATE AFTER PROGRESS
+          // NAVIGATE AFTER PROGRESS
           if (user.role === "admin") return navigate("/admin-dash");
           if (user.role === "user") return navigate("/user-dash");
+          if (user.role === "customer") return navigate("/customer-dash");
+          if (user.role === "power") return navigate("/power-dash");
 
           setLoader(false);
         }
       }, 100);
-   } catch (err) {
-  console.error("LOGIN FLOW ERROR:", {
-    status: err.response?.status,
-    data: err.response?.data,
-    message: err.message,
-  });
+    } catch (err) {
+      console.error("LOGIN FLOW ERROR:", {
+        status: err.response?.status,
+        data: err.response?.data,
+        message: err.message,
+      });
 
-  swal(
-    "Login Error",
-    err.response?.data?.msg ||
-      err.response?.data?.message ||
-      err.message ||
-      "Unable to complete login.",
-    "error"
-  );
+      swal(
+        "Login Error",
+        err.response?.data?.msg ||
+          err.response?.data?.message ||
+          err.message ||
+          "Unable to complete login.",
+        "error",
+      );
 
-  setLoader(false);
-}
+      setLoader(false);
+    }
   };
 
   const sendOTP = async (values) => {

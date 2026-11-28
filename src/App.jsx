@@ -1,71 +1,112 @@
-import React from "react";
+import React, { lazy, Suspense } from "react";
 import { Route, Routes, BrowserRouter as Router } from "react-router-dom";
 import { Provider } from "react-redux";
 import { store } from "./redux/store";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
+// Authentication
+const Home = lazy(() => import("./components/home"));
 
+// Shared dashboards
+const Homedash = lazy(() => import("./components/Shared/dashboard/Home-dash"));
+const AdminDash = lazy(
+  () => import("./components/Shared/dashboard/Admin-dash"),
+);
+const CustomerDash = lazy(
+  () => import("./components/Shared/dashboard/Customer-dash"),
+);
+const PowerDash = lazy(
+  () => import("./components/Shared/dashboard/Power-dash"),
+);
 
-import Home from "./components/home";
-import Homedash from "./components/Shared/dashboard/Home-dash";
-import Transactions from "./components/User/transactions";
-import Register from "./components/Admin/register";
-import Branding from "./components/Admin/branding";
-import Currency from "./components/Admin/currency";
-import AdminDash from "./components/Shared/dashboard/Admin-dash";
-import Branches from "./components/Admin/branches";
-import Accounts from "./components/User/account";
-import ProtectedLayout from "./components/Shared/Layouts/ProtectedLayout"
-import ProtectedAdminLayout from "./components/Shared/Layouts/ProtectedAdminLayout"
-import NotFound from "./components/Shared/NotFound";
-import Commissions from "./components/User/Comission";
-import Vault from "./components/User/Vault";
-import Backup from "./components/Shared/Backup/Backup";
+// User pages
+const Transactions = lazy(() => import("./components/User/transactions"));
+const Accounts = lazy(() => import("./components/User/account"));
+const Commissions = lazy(() => import("./components/User/Comission"));
+const Vault = lazy(() => import("./components/User/Vault"));
+
+// Admin pages
+const Register = lazy(() => import("./components/Admin/register"));
+const Branding = lazy(() => import("./components/Admin/branding"));
+const Currency = lazy(() => import("./components/Admin/currency"));
+const Branches = lazy(() => import("./components/Admin/branches"));
+const Backup = lazy(() => import("./components/Shared/Backup/Backup"));
+
+// Layouts
+import ProtectedLayout from "./components/Shared/Layouts/ProtectedLayout";
+import ProtectedAdminLayout from "./components/Shared/Layouts/ProtectedAdminLayout";
+import ProtectedPowerLayout from "./components/Shared/Layouts/ProtectedPowerLayout";
+
+const NotFound = lazy(() => import("./components/Shared/NotFound"));
+
+const PageLoader = () => (
+  <div className="flex min-h-screen items-center justify-center bg-slate-50">
+    <div className="text-center">
+      <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-blue-200 border-t-blue-700" />
+      <p className="mt-3 text-sm font-medium text-slate-600">
+        Loading application...
+      </p>
+    </div>
+  </div>
+);
 
 const App = () => {
   return (
     <Provider store={store}>
-      <ToastContainer
-        position="top-right"
-        autoClose={3000}
-        hideProgressBar={false}
-        newestOnTop={false}
-        closeOnClick
-        rtl={false}
-        pauseOnFocusLoss
-        draggable
-        pauseOnHover
-      />
       <Router>
-        <Routes>
-          {/* Authentication */}
-          <Route path="/" element={<Home />} />
+        <ToastContainer
+          position="top-right"
+          autoClose={3000}
+          newestOnTop
+          closeOnClick
+          pauseOnFocusLoss
+          draggable
+          pauseOnHover
+        />
 
-          {/*Protected  User Routes */}
-          <Route element={<ProtectedLayout/>}>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            {/* Authentication */}
+            <Route path="/" element={<Home />} />
 
-            <Route path="/user-dash" element={<Homedash />} />
-            <Route path="/transaction" element={<Transactions />} />
-               <Route path="/account" element={<Accounts />} />
-            <Route path="/comissions" element={<Commissions/>}/>
-            <Route path="/vault" element={<Vault/>}/>
-          </Route>
+            {/* User routes */}
+            <Route element={<ProtectedLayout allowedRoles={["user"]} />}>
+              <Route path="/user-dash" element={<Homedash />} />
+              <Route path="/transaction" element={<Transactions />} />
+              <Route path="/account" element={<Accounts />} />
+              <Route path="/comissions" element={<Commissions />} />
+              <Route path="/vault" element={<Vault />} />
+            </Route>
 
-          {/* Protected Admin Route */}
-          <Route element={<ProtectedAdminLayout/>}>
+            {/* Customer routes */}
+            <Route element={<ProtectedLayout allowedRoles={["customer"]} />}>
+              <Route path="/customer-dash" element={<CustomerDash />} />
+            </Route>
 
-          <Route path="/admin-dash" element={<AdminDash />} />
-          <Route path="/backup" element={<Backup />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/branding" element={<Branding />} />
-          <Route path="/currency" element={<Currency />} />
-          <Route path="/branch" element={<Branches />} />
-          </Route>
-           <Route path="/404" element={<NotFound />} />
-<          Route path="*" element={<NotFound />} />
-        </Routes>
-       
+            {/* Power routes */}
+<Route element={<ProtectedPowerLayout />}>
+  <Route path="/power-dash" element={<PowerDash />} />
+  <Route path="/power/register" element={<Register />} />
+  <Route path="/power/branding" element={<Branding />} />
+  <Route path="/power/currency" element={<Currency />} />
+  <Route path="/power/branch" element={<Branches />} />
+  <Route path="/power/backup" element={<Backup />} />
+</Route>
+
+            {/* Admin routes */}
+            <Route element={<ProtectedAdminLayout />}>
+              <Route path="/admin-dash" element={<AdminDash />} />
+              <Route path="/backup" element={<Backup />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/branding" element={<Branding />} />
+              <Route path="/currency" element={<Currency />} />
+              <Route path="/branch" element={<Branches />} />
+            </Route>
+            <Route path="/404" element={<NotFound />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
       </Router>
     </Provider>
   );

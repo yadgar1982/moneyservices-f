@@ -18,7 +18,6 @@ import {
   EditOutlined,
   UploadOutlined,
 } from "@ant-design/icons";
-import AdminLayout from "../Shared/Layouts/AdminLayout";
 
 import { toast } from "react-toastify";
 
@@ -36,11 +35,7 @@ const { Option } = Select;
 const Branding = () => {
   const httpReq = http();
   const dispatch = useDispatch();
-  // const { transactions, loading, error } = useSelector((state) => state.transactions);
 
-  // useEffect(() => {
-  //   dispatch(fetchTransaction());
-  // }, []);
 
   const [form] = Form.useForm();
   const [edit, setEdit] = useState(false);
@@ -242,7 +237,7 @@ const Branding = () => {
   ];
 
   return (
-    <AdminLayout>
+  
       <div className="min-h-screen bg-slate-50 p-3 md:p-6">
         <div className="mb-5">
           <h1 className="text-2xl font-bold text-slate-700">
@@ -416,7 +411,7 @@ const Branding = () => {
           />
         </Card>
       </div>
-    </AdminLayout>
+    
   );
 };
 

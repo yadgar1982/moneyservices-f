@@ -12,7 +12,6 @@ import {
   Popconfirm,
   Avatar,
 } from "antd";
-import AdminLayout from "../Shared/Layouts/AdminLayout";
 import {
   DeleteOutlined,
   EditOutlined,
@@ -334,7 +333,7 @@ const Register = () => {
   ];
 
   return (
-  <AdminLayout>
+
   <div className="w-full bg-white p-2 md:p-4">
 
     {/* PAGE HEADER */}
@@ -649,7 +648,7 @@ const Register = () => {
       />
     </div>
   </div>
-</AdminLayout>
+
   );
 };
 

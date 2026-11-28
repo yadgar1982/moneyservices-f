@@ -50,7 +50,6 @@ import {
   MessageOutlined,
   CalendarOutlined,
 } from "@ant-design/icons";
-import { ArrowLeftRight } from "lucide-react";
 import SignatureCanvas from "react-signature-canvas";
 import Webcam from "react-webcam";
 import { toast } from "react-toastify";
@@ -79,8 +78,8 @@ const Transactions = () => {
 
   //states
   const [selectedAccount, setSelectedAccount] = useState(null);
-const [selectedCurrency, setSelectedCurrency] = useState("");
-const [exdCurrency, setExdCurrency] = useState("");
+  const [selectedCurrency, setSelectedCurrency] = useState("");
+  const [exdCurrency, setExdCurrency] = useState("");
   const [selectedToCurrency, setSelectedToCurrency] = useState("");
   const [form] = Form.useForm();
   const [statementForm] = Form.useForm();
@@ -1503,10 +1502,8 @@ const [exdCurrency, setExdCurrency] = useState("");
         }
       }
     } else {
-   
-  form.resetFields(["fullname", "accountNo"]);
-}
-
+      form.resetFields(["fullname", "accountNo"]);
+    }
   }, [selectedAccount, transactionType, users, form, edit]);
 
   //account options
@@ -1825,11 +1822,8 @@ const [exdCurrency, setExdCurrency] = useState("");
       });
       const generatedTransactionId = idResponse.data.transactionId;
 
-     
-
-rest.transactionId = generatedTransactionId;
-      
-
+      rest.transactionId = generatedTransactionId;
+      rest.isEdit = false;
       // ==========================================
       // COMMISSION
       // ==========================================
@@ -1840,6 +1834,7 @@ rest.transactionId = generatedTransactionId;
         fullname: rest.fullname,
         user: myUser,
         branch: myBranch,
+        isEdit: false,
         accountNo: Number(rest.accountNo),
 
         // Commission uses source currency
@@ -1872,9 +1867,10 @@ rest.transactionId = generatedTransactionId;
         fullname: rest.fullname,
         user: myUser,
         branch: myBranch,
+        isEdit: false,
         accountNo: String(rest.accountNo),
         currency: selectedCurrency,
-         exchangeRate: rest.exchangeRate ?? rate ?? 1,
+        exchangeRate: rest.exchangeRate ?? rate ?? 1,
 
         // Amount after commission deduction
 
@@ -2144,16 +2140,12 @@ rest.transactionId = generatedTransactionId;
         }
       }
 
-
       // CREATE ONE COMMISSION AFTER TRANSACTION(S) SUCCEED
-          if (
-            transactionType !== "transfer" &&
-            transactionType !== "exchange"
-          ) {
-            await http().post("/api/comission/create", commissionData);
-          } else if (toAccount) {
-            await http().post("/api/comission/create", commissionData);
-          }
+      if (transactionType !== "transfer" && transactionType !== "exchange") {
+        await http().post("/api/comission/create", commissionData);
+      } else if (toAccount) {
+        await http().post("/api/comission/create", commissionData);
+      }
 
       // CREATE VUALT RECORD
       console.log("SENDING VAULT:", vualtData);
@@ -2177,11 +2169,11 @@ rest.transactionId = generatedTransactionId;
       form.resetFields();
 
       // Reset account selection
-    // Reset account selection
-setSelectedAccount(null);
-setSelectedCurrency("");
-setSelectedToCurrency("");
-setExdCurrency("");
+      // Reset account selection
+      setSelectedAccount(null);
+      setSelectedCurrency("");
+      setSelectedToCurrency("");
+      setExdCurrency("");
 
       // Reset transaction type
       setTransactionType("transaction");
@@ -2394,12 +2386,35 @@ setExdCurrency("");
         return;
       }
 
+     // Find the transaction currently being edited
+const editedRecord = transactions.find(
+  (transaction) =>
+    String(transaction._id) === String(editingRecordId),
+);
+
+
+
+
+// Send isEdit only when the existing record is already marked
+const editFlag = editedRecord
+  ? { isEdit: true }
+  : {};
+
+
+
       // AMOUNTS
       const originalAmount = Number(values.amount || 0);
       const commission = Number(values.comission || 0);
       const exchangedAmount = Number(values.finalAmount || 0);
-      const transactionCurrency = values.exdcurrency || values.currency;
 
+      // UPDATED CUSTOMER INFORMATION
+      const updatedFullname = String(values.fullname || "").trim();
+      const updatedAccountNo = String(values.accountNo ?? "").trim();
+
+      if (!updatedFullname || !updatedAccountNo) {
+        toast.error("Full name and account number are required!");
+        return;
+      }
       // BUILD FORM DATA
       const buildFormData = (data) => {
         const fd = new FormData();
@@ -2424,10 +2439,18 @@ setExdCurrency("");
           fd.append("signature", signatureImage);
         }
 
-          fd.append("exchangeRate", data.exchangeRate ?? values.exchangeRate ?? 1);
+        fd.append(
+          "exchangeRate",
+          data.exchangeRate ?? values.exchangeRate ?? 1,
+        );
 
         return fd;
       };
+
+
+
+
+
 
       // NORMAL TRANSACTION — EXISTING LOGIC UNCHANGED
       if (
@@ -2436,6 +2459,9 @@ setExdCurrency("");
       ) {
         const payload = {
           ...values,
+           ...editFlag,
+          fullname: updatedFullname,
+          accountNo: updatedAccountNo,
           user: myUser,
           branch: myBranch,
           // amount: normalFinalAmount,
@@ -2453,24 +2479,18 @@ setExdCurrency("");
         // DEBIT
         const debitPayload = {
           ...values,
-
+  ...editFlag,
           user: myUser,
           branch: myBranch,
-
           transactionType: "debit",
           transaction: values.transaction,
-
           amount: originalAmount,
           finalAmount: originalAmount,
-
           currency: selectedCurrency,
-
           to: toAccount?.accountNo,
           toFullname: toAccount?.fullname,
-
           fromCurrency: selectedCurrency,
           toCurrency: selectedToCurrency,
-
           comission: 0,
         };
 
@@ -2488,29 +2508,21 @@ setExdCurrency("");
 
         const creditPayload = {
           ...values,
-
+...editFlag,
           user: myUser,
           branch: myBranch,
-
           transactionType: "credit",
           transaction: values.transaction,
-
           accountNo: toAccount?.accountNo,
           fullname: toAccount?.fullname,
           toFullname: toAccount?.fullname,
-
           transferNo: creditTransferNo,
-
           amount: exchangedAmount,
           finalAmount: exchangedAmount,
-
           to: toAccount?.accountNo,
-
           currency: values.exdcurrency,
-
           fromCurrency: values.currency,
           toCurrency: values.tocurrency,
-
           comission: 0,
         };
 
@@ -2522,32 +2534,29 @@ setExdCurrency("");
       }
 
       // UPDATE COMMISSION — EXISTING LOGIC UNCHANGED
-      if (commission) {
+      {
+        // UPDATE COMMISSION
         const commissionData = {
-          fullname: values.fullname,
+          fullname: updatedFullname,
+          accountNo: Number(updatedAccountNo),
           user: myUser,
           branch: myBranch,
-          accountNo: Number(values.accountNo),
           currency: selectedCurrency,
-
           credit: commission,
           debit: 0,
-
-          transactionId: values.transactionId,
+          transactionId: trId,
           transactionNo: values.transactionNo,
           transactionType: values.transaction,
           transferNo: values.transferNo,
 
           details:
             `Service fee for ${values.transaction} ` +
-            `${values.transactionId} by ${values.fullname}`,
+            `${trId} by ${updatedFullname}`,
         };
 
-        await http().put(
-          `/api/comission/update/${values.transactionId}`,
-          commissionData,
-        );
+        await http().put(`/api/comission/update/${trId}`, commissionData);
       }
+
       // ==========================================
       // UPDATE VAULT RECORDS
       // NORMAL TRANSACTIONS ONLY
@@ -2558,33 +2567,29 @@ setExdCurrency("");
         values.transaction !== "exchange"
       ) {
         const vaultAmount = Math.max(0, originalAmount - commission);
-        console.log("original amt", vaultAmount);
-        const vualtData = {
-          fullname: values.fullname,
+
+        const vaultData = {
+          fullname: updatedFullname,
+          accountNo: updatedAccountNo,
           user: myUser,
           branch: myBranch,
-          accountNo: String(values.accountNo),
-
           currency: selectedCurrency,
           exchangeRate: values.exchangeRate ?? rate ?? 1,
           credit: values.transactionType === "debit" ? 0 : vaultAmount,
           debit: values.transactionType === "debit" ? vaultAmount : 0,
-
-          transactionId: values.transactionId,
+          transactionId: trId,
           transactionNo: values.transactionNo,
           transactionType: values.transaction,
           transferNo: values.transferNo,
-
-          details:
-            values.details || `Updated amount for ${values.transactionId}`,
+          details: values.details || `Updated amount for ${trId}`,
         };
 
-        await http().put(`/api/vault/update/${trId}`, vualtData);
+        await http().put(`/api/vault/update/${trId}`, vaultData);
       }
 
       // REFRESH TRANSACTIONS
       mutate("/api/transaction/read");
-      toast.success("Transaction created successfully!");
+      toast.success("Transaction updated successfully!");
       form.resetFields();
 
       // RESET UPLOADED FILES AND IMAGES
@@ -3850,11 +3855,11 @@ Details: ${record.details || "-"}
                 layout="vertical"
                 onFinish={edit ? onUpdate : onFinish}
                 initialValues={{
-                transaction: "transaction",
-                comission: 0,
-                finalAmount: 0,
-                exchangeRate: 1,
-              }}
+                  transaction: "transaction",
+                  comission: 0,
+                  finalAmount: 0,
+                  exchangeRate: 1,
+                }}
                 className="rounded-xl bg-white p-5"
               >
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-2 gap-x-1 gap-y-0 !bg-slate-50">

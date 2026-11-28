@@ -1,6 +1,5 @@
 import React, { useState, } from 'react'
 import { Form, Input, Button, Select, Table, Popconfirm ,Row,Col} from "antd";
-import AdminLayout from "../Shared/Layouts/AdminLayout"
 import { DeleteOutlined, EditOutlined,  BankOutlined,
   FileTextOutlined, } from "@ant-design/icons";
 import { toast } from 'react-toastify';
@@ -148,7 +147,7 @@ const Branches = () => {
   
   
   return (
-    <AdminLayout>
+  
   <div className="w-full bg-white p-2 md:p-4">
 
     {/* PAGE HEADER */}
@@ -274,7 +273,7 @@ const Branches = () => {
       />
     </div>
   </div>
-</AdminLayout>
+
   )
 }
 
