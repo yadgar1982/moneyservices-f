@@ -5,6 +5,7 @@ const API_URL = import.meta.env.VITE_API_URL;
 import AppLoader from "../loader";
 import {
   BranchesOutlined,
+  CalendarOutlined,
   DashboardOutlined,
   DatabaseOutlined,
   LogoutOutlined,
@@ -212,28 +213,63 @@ const AdminLayout = ({ children }) => {
             " "
           )}
           {/* Right */}
-          <div className="flex items-center gap-5">
-            <div className="flex flex-col items-end">
-              <span className="text-white font-semibold text-sm">
-                {userInf?.fullname
-                  ? userInf.fullname.charAt(0).toUpperCase() +
-                    userInf.fullname.slice(1)
-                  : "User"}
-              </span>
+         
+{/* Right */}
+<div className="flex items-center gap-3 md:gap-5">
+  {/* Attendance */}
+  <Tooltip title="Open Attendance Dashboard">
+    <Button
+      type="text"
+      onClick={() =>
+        window.open(
+          "/employee/attendance",
+          "_blank",
+          "noopener,noreferrer"
+        )
+      }
+      className="
+        !flex
+        !items-center
+        !gap-2
+        !rounded-xl
+        hover:!bg-white/10
+        !px-3
+      "
+    >
+      <CalendarOutlined className="!text-white !text-lg md:!text-xl" />
 
-              <span className="text-emerald-200 text-xs">Administrator</span>
-            </div>
+      <span className="!text-white !text-sm !font-medium hidden sm:inline">
+        Attendance
+      </span>
+    </Button>
+  </Tooltip>
 
-            <Tooltip title="Logout">
-              <Button
-                type="text"
-                onClick={logoutFunc}
-                className="hover:!bg-white/10 !rounded-xl"
-              >
-                <LogoutOutlined className="!text-white hover:!text-red-300 !text-xl md:!text-2xl" />
-              </Button>
-            </Tooltip>
-          </div>
+  {/* Admin Profile */}
+  <div className="flex flex-col items-end">
+    <span className="text-white font-semibold text-sm">
+      {userInf?.fullname
+        ? userInf.fullname.charAt(0).toUpperCase() +
+          userInf.fullname.slice(1)
+        : "User"}
+    </span>
+
+    <span className="text-emerald-200 text-xs">
+      Administrator
+    </span>
+  </div>
+
+  {/* Logout */}
+  <Tooltip title="Logout">
+    <Button
+      type="text"
+      onClick={logoutFunc}
+      className="hover:!bg-white/10 !rounded-xl"
+    >
+      <LogoutOutlined className="!text-white hover:!text-red-300 !text-xl md:!text-2xl" />
+    </Button>
+  </Tooltip>
+</div>
+
         </Header>
         <Content
           style={{

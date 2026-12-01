@@ -32,11 +32,18 @@ const Branding = lazy(() => import("./components/Admin/branding"));
 const Currency = lazy(() => import("./components/Admin/currency"));
 const Branches = lazy(() => import("./components/Admin/branches"));
 const Backup = lazy(() => import("./components/Shared/Backup/Backup"));
+const EmployeeAttendance = lazy(
+  () => import("./components/Admin/EmployeeAttendance"),
+);
+const AttendanceReport = lazy(
+  () => import("./components/Shared/AttendanceReport"),
+);
 
 // Layouts
 import ProtectedLayout from "./components/Shared/Layouts/ProtectedLayout";
 import ProtectedAdminLayout from "./components/Shared/Layouts/ProtectedAdminLayout";
 import ProtectedPowerLayout from "./components/Shared/Layouts/ProtectedPowerLayout";
+import ProtectedEmployeeLayout from "./components/Shared/Layouts/ProtectedEmployeeLayout";
 
 const NotFound = lazy(() => import("./components/Shared/NotFound"));
 
@@ -85,14 +92,23 @@ const App = () => {
             </Route>
 
             {/* Power routes */}
-<Route element={<ProtectedPowerLayout />}>
-  <Route path="/power-dash" element={<PowerDash />} />
-  <Route path="/power/register" element={<Register />} />
-  <Route path="/power/branding" element={<Branding />} />
-  <Route path="/power/currency" element={<Currency />} />
-  <Route path="/power/branch" element={<Branches />} />
-  <Route path="/power/backup" element={<Backup />} />
-</Route>
+            <Route element={<ProtectedPowerLayout />}>
+              <Route path="/power-dash" element={<PowerDash />} />
+              <Route path="/power/register" element={<Register />} />
+              <Route path="/power/branding" element={<Branding />} />
+              <Route path="/power/currency" element={<Currency />} />
+              <Route path="/power/branch" element={<Branches />} />
+              <Route path="/power/backup" element={<Backup />} />
+              <Route path="/power/attendance-report" element={<AttendanceReport />}/>
+            </Route>
+
+            {/* Employee Attendance Dashboard */}
+            <Route element={<ProtectedEmployeeLayout />}>
+              <Route
+                path="/employee/attendance"
+                element={<EmployeeAttendance />}
+              />
+            </Route>
 
             {/* Admin routes */}
             <Route element={<ProtectedAdminLayout />}>
@@ -102,6 +118,8 @@ const App = () => {
               <Route path="/branding" element={<Branding />} />
               <Route path="/currency" element={<Currency />} />
               <Route path="/branch" element={<Branches />} />
+              <Route path="/admin/attendance-report" element={<AttendanceReport />}
+              />
             </Route>
             <Route path="/404" element={<NotFound />} />
             <Route path="*" element={<NotFound />} />

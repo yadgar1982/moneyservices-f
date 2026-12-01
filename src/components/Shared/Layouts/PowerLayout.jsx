@@ -14,9 +14,10 @@ import {
   MoneyCollectOutlined,
   BranchesOutlined,
   DatabaseOutlined,
+  CalendarOutlined,
 } from "@ant-design/icons";
 
-import { Button, Layout, Menu, Tooltip, Drawer, Badge, Popover } from "antd";
+import { Button, Layout, Menu, Tooltip, Drawer, Badge, Popover, Calendar } from "antd";
 
 const { Header, Content } = Layout;
 
@@ -92,7 +93,7 @@ const menuItems = [
   },
   {
     key: "/power/branding",
-    icon: <UploadOutlined />,
+    icon: <UploadOutlined />, 
     label: "Branding",
   },
   {
@@ -105,6 +106,12 @@ const menuItems = [
     icon: <BranchesOutlined />,
     label: "Branch",
   },
+ {
+  key: "/power/attendance-report",
+  icon: <CalendarOutlined />,
+  label: "Attendance Report",
+},
+
   {
     key: "/power/backup",
     icon: <DatabaseOutlined />,
@@ -216,24 +223,24 @@ const menuItems = [
               selectedKeys={[location.pathname]}
               onClick={nav}
               className="
-    modern-navbar-menu !bg-transparent !border-0 hidden md:flex !items-center !gap-1 !px-2
-    [&_.ant-menu-item]:!inline-flex [&_.ant-menu-item]:!items-center [&_.ant-menu-item]:!justify-center
-    [&_.ant-menu-item]:!h-11 [&_.ant-menu-item]:!leading-none [&_.ant-menu-item]:!mx-[3px]
-    [&_.ant-menu-item]:!px-[15px] [&_.ant-menu-item]:!rounded-[13px] [&_.ant-menu-item]:!border
-    [&_.ant-menu-item]:!border-white/10 [&_.ant-menu-item]:!text-slate-300 [&_.ant-menu-item]:!text-[13px]
-    [&_.ant-menu-item]:!font-semibold [&_.ant-menu-item]:!bg-gradient-to-br
-    [&_.ant-menu-item]:!from-white/10 [&_.ant-menu-item]:!to-white/[0.03]
-    [&_.ant-menu-item]:!shadow-[0_4px_0_rgba(4,12,27,0.38),0_7px_13px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.12)]
-    [&_.ant-menu-item]:!transition-all [&_.ant-menu-item]:!duration-200
-    [&_.ant-menu-item:hover]:!text-white [&_.ant-menu-item:hover]:!-translate-y-[3px]
-    [&_.ant-menu-item:hover]:!border-sky-300/30 [&_.ant-menu-item:hover]:!bg-[#263f61]
-    [&_.ant-menu-item-selected]:!text-white [&_.ant-menu-item-selected]:!-translate-y-0.5
-    [&_.ant-menu-item-selected]:!border-sky-300/70 [&_.ant-menu-item-selected]:!bg-gradient-to-br
-    [&_.ant-menu-item-selected]:!from-[#2878ed] [&_.ant-menu-item-selected]:!via-[#168fe5]
-    [&_.ant-menu-item-selected]:!to-[#08a9c5]
-    [&_.ant-menu-item-selected]:!shadow-[0_5px_0_#1554a5,0_9px_17px_rgba(14,116,220,0.25),inset_0_1px_0_rgba(255,255,255,0.34)]
-    [&_.ant-menu-item::after]:!hidden [&_.ant-menu-item_.anticon]:!text-base [&_.ant-menu-item_.anticon]:!mr-2
-  "
+              modern-navbar-menu !bg-transparent !border-0 hidden md:flex !items-center !gap-1 !px-2
+              [&_.ant-menu-item]:!inline-flex [&_.ant-menu-item]:!items-center [&_.ant-menu-item]:!justify-center
+              [&_.ant-menu-item]:!h-11 [&_.ant-menu-item]:!leading-none [&_.ant-menu-item]:!mx-[3px]
+              [&_.ant-menu-item]:!px-[15px] [&_.ant-menu-item]:!rounded-[13px] [&_.ant-menu-item]:!border
+              [&_.ant-menu-item]:!border-white/10 [&_.ant-menu-item]:!text-slate-300 [&_.ant-menu-item]:!text-[13px]
+              [&_.ant-menu-item]:!font-semibold [&_.ant-menu-item]:!bg-gradient-to-br
+              [&_.ant-menu-item]:!from-white/10 [&_.ant-menu-item]:!to-white/[0.03]
+              [&_.ant-menu-item]:!shadow-[0_4px_0_rgba(4,12,27,0.38),0_7px_13px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.12)]
+              [&_.ant-menu-item]:!transition-all [&_.ant-menu-item]:!duration-200
+              [&_.ant-menu-item:hover]:!text-white [&_.ant-menu-item:hover]:!-translate-y-[3px]
+              [&_.ant-menu-item:hover]:!border-sky-300/30 [&_.ant-menu-item:hover]:!bg-[#263f61]
+              [&_.ant-menu-item-selected]:!text-white [&_.ant-menu-item-selected]:!-translate-y-0.5
+              [&_.ant-menu-item-selected]:!border-sky-300/70 [&_.ant-menu-item-selected]:!bg-gradient-to-br
+              [&_.ant-menu-item-selected]:!from-[#2878ed] [&_.ant-menu-item-selected]:!via-[#168fe5]
+              [&_.ant-menu-item-selected]:!to-[#08a9c5]
+              [&_.ant-menu-item-selected]:!shadow-[0_5px_0_#1554a5,0_9px_17px_rgba(14,116,220,0.25),inset_0_1px_0_rgba(255,255,255,0.34)]
+              [&_.ant-menu-item::after]:!hidden [&_.ant-menu-item_.anticon]:!text-base [&_.ant-menu-item_.anticon]:!mr-2
+            "
               style={{
                 flex: 1,
                 minWidth: 0,
@@ -241,6 +248,34 @@ const menuItems = [
               }}
             />
           </div>
+
+          {/* Attendance */}
+            <Tooltip title="Open Attendance Dashboard">
+              <Button
+                type="text"
+                onClick={() =>
+                  window.open(
+                    "/employee/attendance",
+                    "_blank",
+                    "noopener,noreferrer"
+                  )
+                }
+                className="
+                  !flex
+                  !items-center
+                  !gap-2
+                  !rounded-xl
+                  hover:!bg-white/10
+                  !px-3
+                "
+              >
+                <CalendarOutlined className="!text-white !text-lg md:!text-xl" />
+          
+                <span className="!text-white !text-sm !font-medium hidden sm:inline">
+                  Attendance
+                </span>
+              </Button>
+            </Tooltip>
 
           {/* ===================================================
               RIGHT SIDE

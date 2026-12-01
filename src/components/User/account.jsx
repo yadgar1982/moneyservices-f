@@ -155,6 +155,7 @@ const onFinish = async (values) => {
     });
 
     formData.append("role", "customer");
+    formData.append("isEmployee", "false");
 
     // Handle profile image with compression
     if (values.profile && values.profile.length > 0) {
@@ -223,7 +224,7 @@ const onFinish = async (values) => {
       const formData = new FormData();
 
       Object.keys(values).forEach((key) => {
-        if (key === "password") return;
+        if (key === "password" || key === "isEmployee") return;
         if (key !== "profile" && values[key] !== undefined && values[key] !== null) {
           const value = key === "reference" ? String(values[key]).trim().toLowerCase() : values[key];
           formData.append(key, value);

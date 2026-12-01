@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import AdminLayout from "../Layouts/AdminLayout";
+
 import {
   Button,
   Card,
@@ -261,7 +261,7 @@ const Backup = () => {
   ];
 
   return (
-    <AdminLayout>
+    <div>
       <div className="p-3 sm:p-4 md:p-6 lg:p-8">
         <Card className="!rounded-2xl !shadow-lg !border-0 !bg-slat-100">
           {/* Header */}
@@ -562,7 +562,7 @@ const Backup = () => {
          </div>
         </Card>
       </div>
-    </AdminLayout>
+    </div>
   );
 };
 
