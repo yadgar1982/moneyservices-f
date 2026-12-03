@@ -116,7 +116,7 @@ const AccountStatement = ({
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
             })
-          : "",
+          : "-",
     },
 
     {

@@ -52,7 +52,7 @@ import {
 } from "recharts";
 const API_URL = import.meta.env.VITE_API_URL;
 const myBrand = JSON.parse(localStorage.getItem("branding"));
-const myLogo = "/assets/logo.png";
+const myLogo = myBrand?.data?.[0]?.logoUrl || "";
 
 import { fetchTransaction } from "../../../redux/slices/transactionSlice";
 import { fetchUsers } from "../../../redux/slices/customerSlice";
@@ -2366,7 +2366,7 @@ const Dashboard = () => {
     ];
   }, [transactions, stAcc]);
 
-  const generateCustomerStatement = () => {
+ const generateCustomerStatement = () => {
     if (!stAcc) {
       message.warning("Please select an account.");
       return;
@@ -2523,15 +2523,98 @@ const Dashboard = () => {
       statementBalance,
     };
 
-    setCustomerStatementModalOpen(false);
+   setCustomerStatementModalOpen(false);
 
-    setCustomerStatementData(preparedCustomerStatement);
+// Open the print window immediately, while still inside the button click.
+const printWindow = window.open(
+  "",
+  "_blank",
+  "width=1200,height=800"
+);
 
-    setTimeout(() => {
-      window.print();
-    }, 300);
+if (!printWindow) {
+  message.error("Please allow pop-ups to print the statement.");
+  return;
+}
+
+setCustomerStatementData(preparedCustomerStatement);
+
+setTimeout(() => {
+  const statementElement = document.getElementById(
+    "customer-statement-print"
+  );
+
+  if (!statementElement) {
+    printWindow.close();
+    message.error("Customer statement could not be loaded.");
+    return;
+  }
+
+  // Copy the application's CSS into the new window.
+  const styles = Array.from(
+    document.head.querySelectorAll(
+      'link[rel="stylesheet"], style'
+    )
+  )
+    .map((element) => element.outerHTML)
+    .join("\n");
+
+  printWindow.document.open();
+
+  printWindow.document.write(`
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="UTF-8" />
+        <title>Customer Account Statement</title>
+
+        ${styles}
+
+        <style>
+          @page {
+            size: A4 landscape;
+            margin: 8mm 5mm;
+          }
+
+          html, body {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            background: white !important;
+          }
+
+          #customer-statement-print {
+            display: block !important;
+            position: static !important;
+            width: 100% !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            visibility: visible !important;
+          }
+
+          #customer-statement-print * {
+            visibility: visible !important;
+          }
+        </style>
+      </head>
+
+      <body>
+        ${statementElement.outerHTML}
+      </body>
+    </html>
+  `);
+
+  printWindow.document.close();
+
+  // Wait for the copied styles and images before printing.
+  setTimeout(() => {
+    printWindow.focus();
+    printWindow.print();
+  }, 1000);
+
+}, 500);
   };
-
   // export customer statement to excel
   const exportCustomerStatementToExcel = () => {
     if (!stAcc) {

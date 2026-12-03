@@ -126,10 +126,6 @@ const Transactions = () => {
 
   const dispatch = useDispatch();
 
-  //getting data from redux
-  // const { transactions, loading, error } = useSelector(
-  //   (state) => state.transactions,
-  // );
 
   //getting user from localStorage
   const userInfo = JSON.parse(localStorage.getItem("userInfo"));
@@ -141,9 +137,13 @@ const Transactions = () => {
 
   const myBrand = branding?.data?.[0];
 
-  const logo = "/assets/logo.png"
-    ? `${import.meta.env.VITE_ENDPOINT}${myBrand.logo}`
-    : "";
+ const logo =
+  myBrand?.logoUrl ||
+  (myBrand?.logo?.startsWith("http")
+    ? myBrand.logo
+    : myBrand?.logo
+      ? `${import.meta.env.VITE_ENDPOINT}${myBrand.logo}`
+      : "");
 
   // Redux
   const { users, uLoading, uError } = useSelector((state) => state.users);
@@ -227,8 +227,8 @@ const Transactions = () => {
 
   // HANDLE TRANSACTION RECEIPT PRINTING ONLY
 
-  const handleReceiptPrint = () => {
-    const t = receiptData?.transaction;
+ const handleReceiptPrint = async (receipt, printWindow) => {
+  const t = receipt?.transaction;
 
     if (!t) {
       toast.error("No receipt data available!");
@@ -279,12 +279,6 @@ const Transactions = () => {
     const senderCurrency = sender?.currency || t.currency || "";
     const receiverCurrency = receiver?.currency || "";
 
-    const printWindow = window.open("", "_blank", "width=900,height=750");
-
-    if (!printWindow) {
-      toast.error("Please allow pop-ups to print the receipt.");
-      return;
-    }
 
     printWindow.document.write(`
     <!DOCTYPE html>
@@ -640,29 +634,17 @@ const Transactions = () => {
     </html>
   `);
 
-    printWindow.document.close();
+   printWindow.document.close();
 
-    printWindow.onload = () => {
-      const images = Array.from(printWindow.document.images);
+const images = Array.from(printWindow.document.images);
 
-      Promise.all(images.map((img) => img.decode().catch(() => {}))).then(
-        () => {
-          printWindow.focus();
-          printWindow.print();
-        },
-      );
-    };
-  };
+await Promise.all(
+  images.map((img) => img.decode().catch(() => {})),
+);
 
-  useEffect(() => {
-    if (!receiptData || !receiptRef.current) return;
-
-    const timer = setTimeout(() => {
-      handleReceiptPrint();
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, [receiptData, handleReceiptPrint]);
+printWindow.focus();
+printWindow.print();
+};
   // print statement
   const prepareStatement = (values, shouldPrint = true) => {
     setStatementChecked(true);
@@ -1400,39 +1382,47 @@ const Transactions = () => {
 
     XLSX.writeFile(workbook, fileName);
   };
-  const printRecord = async (record) => {
-    try {
-      const res = await http().get(
-        `/api/transaction/readbyid/${record.transactionId}`,
-      );
+const printRecord = async (record, printWindow) => {
+  try {
+    const res = await http().get(
+      `/api/transaction/readbyid/${record.transactionId}`,
+    );
 
-      const allTransactions = res.data.data || [];
+    const allTransactions = res.data.data || [];
 
-      const debit = allTransactions.find((t) => t.transactionType === "debit");
+    const debit = allTransactions.find(
+      (t) => t.transactionType === "debit",
+    );
 
-      const credit = allTransactions.find(
-        (t) => t.transactionType === "credit",
-      );
+    const credit = allTransactions.find(
+      (t) => t.transactionType === "credit",
+    );
 
-      const base = debit || credit || record;
+    const base = debit || credit || record;
 
-      const receipt = {
-        transaction: {
-          ...base,
-          transactionNo: record.transactionNo,
-          transactionId: record.transactionId,
-          createdAt: record.createdAt,
-          isPass: record.isPass,
-          debit,
-          credit,
-        },
-      };
+    const receipt = {
+      transaction: {
+        ...base,
+        transactionNo: record.transactionNo,
+        transactionId: record.transactionId,
+        createdAt: record.createdAt,
+        isPass: record.isPass,
+        debit,
+        credit,
+      },
+    };
 
-      setReceiptData(receipt);
-    } catch (err) {
-      console.error("Error loading transaction:", err);
+    await handleReceiptPrint(receipt, printWindow);
+  } catch (err) {
+    console.error("Receipt printing error:", err);
+
+    if (printWindow && !printWindow.closed) {
+      printWindow.close();
     }
-  };
+
+    toast.error("Unable to print receipt.");
+  }
+};
 
   const { data, terror } = SWR("/api/transaction/read", fetcher);
   const handleSearch = () => {
@@ -3262,24 +3252,25 @@ const editFlag = editedRecord
       render: (value) => value || "—",
     },
 
-    {
-      title: "Photo",
-      dataIndex: "image",
-      width: 70,
-      render: (_, record) => (
-        <Avatar
-          src={
-            record.image
-              ? `${API_URL}/uploads/transactions/${record.image.split("/").pop()}`
-              : undefined
-          }
-          alt="image"
-          style={{ width: 28, height: 28, fontSize: 12 }}
-        >
-          {!record.image && record.fullname?.charAt(0)}
-        </Avatar>
-      ),
-    },
+   {
+  title: "Photo",
+  dataIndex: "image",
+  width: 70,
+  render: (_, record) => (
+    <Avatar
+      src={
+        record.imageUrl ||
+        (record.image
+          ? `${API_URL}/uploads/transactions/${record.image.split("/").pop()}`
+          : undefined)
+      }
+      alt="image"
+      style={{ width: 28, height: 28, fontSize: 12 }}
+    >
+      {!record.image && record.fullname?.charAt(0)}
+    </Avatar>
+  ),
+},
     {
       title: "Print/Send",
       key: "actions",
@@ -3291,14 +3282,22 @@ const editFlag = editedRecord
         return (
           <Space size={12}>
             <PrinterOutlined
-              onClick={async () => {
-                if (!disabled) await printRecord(record);
-              }}
-              className={`!text-lg ${
-                disabled
-                  ? "!text-gray-300 !cursor-not-allowed"
-                  : "!text-purple-600 !cursor-pointer"
-              }`}
+             onClick={async () => {
+  if (disabled) return;
+
+  const printWindow = window.open(
+    "",
+    "_blank",
+    "width=900,height=750",
+  );
+
+  if (!printWindow) {
+    toast.error("Please allow pop-ups to print the receipt.");
+    return;
+  }
+
+  await printRecord(record, printWindow);
+}}
             />
             <MessageOutlined
               onClick={() => !disabled && sendToWhatsApp(record)}
@@ -3694,13 +3693,20 @@ Details: ${record.details || "-"}
               >
                 {/* Profile */}
                 <div className="flex items-center gap-3 min-w-0">
-                  <Image
-                    src={c.profile ? `${API_URL}${c.profile}` : undefined}
-                    width={48}
-                    height={48}
-                    preview={false}
-                    className="!h-12 !w-12 flex-shrink-0 rounded-full border-2 border-blue-100 object-cover"
-                  />
+                 <Image
+  src={
+    c.profileUrl ||
+    (c.profile?.startsWith("http")
+      ? c.profile
+      : c.profile
+        ? `${API_URL}${c.profile}`
+        : undefined)
+  }
+  width={48}
+  height={48}
+  preview={false}
+  className="!h-12 !w-12 flex-shrink-0 rounded-full border-2 border-blue-100 object-cover"
+/>
 
                   <div className="flex-1 min-w-0">
                     <h3

@@ -102,6 +102,7 @@
    Customer Statement Print
 =========================== */
 
+
 @media print {
   @page {
     size: A4 landscape;
@@ -116,19 +117,10 @@
     height: auto !important;
     min-height: 0 !important;
     background: #ffffff !important;
-  }
-
-  /* Hide normal Dashboard visually */
-  body {
     overflow: visible !important;
   }
 
-  body > * {
-    overflow: visible !important;
-  }
-
-  /* Do NOT use body * { display:none }.
-     It would also hide the statement's parent. */
+  /* Hide the Dashboard, but preserve the statement */
   body * {
     visibility: hidden !important;
   }
@@ -140,81 +132,44 @@
 
   #customer-statement-print {
     display: block !important;
-
     position: absolute !important;
     left: 0 !important;
     top: 0 !important;
-
     width: 100% !important;
     height: auto !important;
     min-height: 0 !important;
     max-height: none !important;
-
     margin: 0 !important;
     padding: 0 !important;
-
     background: #ffffff !important;
     overflow: visible !important;
-
-    page-break-before: auto !important;
-    page-break-after: auto !important;
-    page-break-inside: auto !important;
-
-    break-before: auto !important;
-    break-after: auto !important;
-    break-inside: auto !important;
   }
 
   #customer-statement-print .print-layout {
     width: 100% !important;
     max-width: none !important;
-
     height: auto !important;
     min-height: 0 !important;
     max-height: none !important;
-
     margin: 0 !important;
     padding: 0 !important;
-
     overflow: visible !important;
-
-    page-break-before: auto !important;
-    page-break-after: auto !important;
-    page-break-inside: auto !important;
-
-    break-before: auto !important;
-    break-after: auto !important;
     break-inside: auto !important;
+    page-break-inside: auto !important;
   }
 
   #customer-statement-print .print-table-container {
-    width: 100% !important;
-
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-
-    margin: 0 !important;
-    padding: 0 !important;
-
     display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
     overflow: visible !important;
-
-    page-break-inside: auto !important;
-    break-inside: auto !important;
   }
 
   #customer-statement-print table {
     width: 100% !important;
-
     height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-
-    margin: 0 !important;
-
     border-collapse: collapse !important;
-
     page-break-inside: auto !important;
     break-inside: auto !important;
   }
@@ -240,13 +195,5 @@
   #customer-statement-print img {
     max-width: 100% !important;
     height: auto !important;
-  }
-
-  #customer-statement-print .print-bottom-summary,
-  #customer-statement-print .print-footer {
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: visible !important;
   }
 }

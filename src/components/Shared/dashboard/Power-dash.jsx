@@ -2742,171 +2742,255 @@ const Dashboard = () => {
     ];
   }, [transactions, stAcc]);
 
-  const generateCustomerStatement = () => {
-    if (!stAcc) {
-      message.warning("Please select an account.");
-      return;
-    }
-
-    if (!customerStatementCurrency) {
-      message.warning("Please select a currency.");
-      return;
-    }
-
-    if (
-      customerStatementFromDate &&
-      customerStatementToDate &&
-      customerStatementFromDate.isAfter(customerStatementToDate, "day")
-    ) {
-      message.warning("From Date cannot be after To Date.");
-      return;
-    }
-
-    // ALL transactions for this account + selected currency
-    const accountTransactions = (transactions || [])
-      .filter((t) => String(t.accountNo || "") === String(stAcc))
-      .filter(
-        (t) =>
-          !customerStatementCurrency ||
-          String(t.currency || "").toUpperCase() ===
-            String(customerStatementCurrency).toUpperCase(),
-      );
-
-    // CURRENT ACCOUNT TOTALS
-    // No date filter is applied here.
-    let currentDebit = 0;
-    let currentCredit = 0;
-
-    accountTransactions.forEach((t) => {
-      const amount = Number(t.amount) || 0;
-
-      if (t.transactionType === "debit") {
-        currentDebit += amount;
-      }
-
-      if (t.transactionType === "credit") {
-        currentCredit += amount;
-      }
-    });
-
-    const currentBalance = currentCredit - currentDebit;
-
-    // TRANSACTIONS FOR THE SELECTED STATEMENT PERIOD
-    const filteredTransactions = accountTransactions
-      .filter(
-        (t) =>
-          !customerStatementFromDate ||
-          !dayjs(t.createdAt).isBefore(customerStatementFromDate, "day"),
-      )
-      .filter(
-        (t) =>
-          !customerStatementToDate ||
-          !dayjs(t.createdAt).isAfter(customerStatementToDate, "day"),
-      )
-      .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-
-    if (!filteredTransactions.length) {
-      message.warning("No transactions found for the selected filters.");
-      return;
-    }
-
-    // STATEMENT ROWS
-    const statementRows = [];
-    let runningBalance = 0;
-
-    filteredTransactions.forEach((t, index) => {
-      const amount = Number(t.amount) || 0;
-
-      if (t.transactionType === "credit") {
-        runningBalance += amount;
-      }
-
-      if (t.transactionType === "debit") {
-        runningBalance -= amount;
-      }
-
-      statementRows.push({
-        no: index + 1,
-        date: t.createdAt ? dayjs(t.createdAt).format("DD-MM-YYYY") : "-",
-        accountNo: t.accountNo || "-",
-        transactionId: t.transactionId || "-",
-        transactionNo: t.transactionNo || t.transactionNoId || t.transNo || "-",
-        transferNo: t.transferNo || "-",
-        description: t.details || "-",
-        transactionType: t.transactionType || "-",
-        debit: t.transactionType === "debit" ? amount : "",
-        credit: t.transactionType === "credit" ? amount : "",
-        balance: runningBalance,
-        currency: t.currency || "-",
-        fullname: t.fullname || "-",
-      });
-    });
-
-    // SELECTED STATEMENT PERIOD TOTALS
-    const statementDebit = filteredTransactions
-      .filter((t) => t.transactionType === "debit")
-      .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
-
-    const statementCredit = filteredTransactions
-      .filter((t) => t.transactionType === "credit")
-      .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
-
-    const statementBalance = statementCredit - statementDebit;
-
-    // FIND CUSTOMER
-    const selectedCustomer = (users || []).find(
-      (user) => String(user.accountNo) === String(stAcc),
-    );
-
-    const accountHolder =
-      selectedCustomer?.fullname || filteredTransactions[0]?.fullname || "-";
-
-    // PREPARE STATEMENT
-    const preparedCustomerStatement = {
-      account: stAcc,
-
-      accountHolder,
-
-      branch: myBranch,
-      currency: customerStatementCurrency,
-      fromDate: customerStatementFromDate || null,
-      toDate: customerStatementToDate || null,
-      rows: statementRows,
-
-      // CURRENT ACCOUNT TOTALS
-      // These are NOT affected by date range.
-      overallTotals: {
-        debit: currentDebit,
-        credit: currentCredit,
-      },
-
-      currentDebit,
-
-      currentCredit,
-
-      currentBalance,
-
-      // SELECTED DATE-RANGE TOTALS
-      statementTotals: {
-        debit: statementDebit,
-        credit: statementCredit,
-      },
-
-      statementDebit,
-
-      statementCredit,
-
-      statementBalance,
-    };
-
+ const generateCustomerStatement = () => {
+     if (!stAcc) {
+       message.warning("Please select an account.");
+       return;
+     }
+ 
+     if (!customerStatementCurrency) {
+       message.warning("Please select a currency.");
+       return;
+     }
+ 
+     if (
+       customerStatementFromDate &&
+       customerStatementToDate &&
+       customerStatementFromDate.isAfter(customerStatementToDate, "day")
+     ) {
+       message.warning("From Date cannot be after To Date.");
+       return;
+     }
+ 
+     // ALL transactions for this account + selected currency
+     const accountTransactions = (transactions || [])
+       .filter((t) => String(t.accountNo || "") === String(stAcc))
+       .filter(
+         (t) =>
+           !customerStatementCurrency ||
+           String(t.currency || "").toUpperCase() ===
+             String(customerStatementCurrency).toUpperCase(),
+       );
+ 
+     // CURRENT ACCOUNT TOTALS
+     // No date filter is applied here.
+     let currentDebit = 0;
+     let currentCredit = 0;
+ 
+     accountTransactions.forEach((t) => {
+       const amount = Number(t.amount) || 0;
+ 
+       if (t.transactionType === "debit") {
+         currentDebit += amount;
+       }
+ 
+       if (t.transactionType === "credit") {
+         currentCredit += amount;
+       }
+     });
+ 
+     const currentBalance = currentCredit - currentDebit;
+ 
+     // TRANSACTIONS FOR THE SELECTED STATEMENT PERIOD
+     const filteredTransactions = accountTransactions
+       .filter(
+         (t) =>
+           !customerStatementFromDate ||
+           !dayjs(t.createdAt).isBefore(customerStatementFromDate, "day"),
+       )
+       .filter(
+         (t) =>
+           !customerStatementToDate ||
+           !dayjs(t.createdAt).isAfter(customerStatementToDate, "day"),
+       )
+       .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+ 
+     if (!filteredTransactions.length) {
+       message.warning("No transactions found for the selected filters.");
+       return;
+     }
+ 
+     // STATEMENT ROWS
+     const statementRows = [];
+     let runningBalance = 0;
+ 
+     filteredTransactions.forEach((t, index) => {
+       const amount = Number(t.amount) || 0;
+ 
+       if (t.transactionType === "credit") {
+         runningBalance += amount;
+       }
+ 
+       if (t.transactionType === "debit") {
+         runningBalance -= amount;
+       }
+ 
+       statementRows.push({
+         no: index + 1,
+         date: t.createdAt ? dayjs(t.createdAt).format("DD-MM-YYYY") : "-",
+         accountNo: t.accountNo || "-",
+         transactionId: t.transactionId || "-",
+         transactionNo: t.transactionNo || t.transactionNoId || t.transNo || "-",
+         transferNo: t.transferNo || "-",
+         description: t.details || "-",
+         transactionType: t.transactionType || "-",
+         debit: t.transactionType === "debit" ? amount : "",
+         credit: t.transactionType === "credit" ? amount : "",
+         balance: runningBalance,
+         currency: t.currency || "-",
+         fullname: t.fullname || "-",
+       });
+     });
+ 
+     // SELECTED STATEMENT PERIOD TOTALS
+     const statementDebit = filteredTransactions
+       .filter((t) => t.transactionType === "debit")
+       .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+ 
+     const statementCredit = filteredTransactions
+       .filter((t) => t.transactionType === "credit")
+       .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+ 
+     const statementBalance = statementCredit - statementDebit;
+ 
+     // FIND CUSTOMER
+     const selectedCustomer = (users || []).find(
+       (user) => String(user.accountNo) === String(stAcc),
+     );
+ 
+     const accountHolder =
+       selectedCustomer?.fullname || filteredTransactions[0]?.fullname || "-";
+ 
+     // PREPARE STATEMENT
+     const preparedCustomerStatement = {
+       account: stAcc,
+ 
+       accountHolder,
+ 
+       branch: myBranch,
+       currency: customerStatementCurrency,
+       fromDate: customerStatementFromDate || null,
+       toDate: customerStatementToDate || null,
+       rows: statementRows,
+ 
+       // CURRENT ACCOUNT TOTALS
+       // These are NOT affected by date range.
+       overallTotals: {
+         debit: currentDebit,
+         credit: currentCredit,
+       },
+ 
+       currentDebit,
+ 
+       currentCredit,
+ 
+       currentBalance,
+ 
+       // SELECTED DATE-RANGE TOTALS
+       statementTotals: {
+         debit: statementDebit,
+         credit: statementCredit,
+       },
+ 
+       statementDebit,
+ 
+       statementCredit,
+ 
+       statementBalance,
+     };
+ 
     setCustomerStatementModalOpen(false);
-
-    setCustomerStatementData(preparedCustomerStatement);
-
-    setTimeout(() => {
-      window.print();
-    }, 300);
-  };
+ 
+ // Open the print window immediately, while still inside the button click.
+ const printWindow = window.open(
+   "",
+   "_blank",
+   "width=1200,height=800"
+ );
+ 
+ if (!printWindow) {
+   message.error("Please allow pop-ups to print the statement.");
+   return;
+ }
+ 
+ setCustomerStatementData(preparedCustomerStatement);
+ 
+ setTimeout(() => {
+   const statementElement = document.getElementById(
+     "customer-statement-print"
+   );
+ 
+   if (!statementElement) {
+     printWindow.close();
+     message.error("Customer statement could not be loaded.");
+     return;
+   }
+ 
+   // Copy the application's CSS into the new window.
+   const styles = Array.from(
+     document.head.querySelectorAll(
+       'link[rel="stylesheet"], style'
+     )
+   )
+     .map((element) => element.outerHTML)
+     .join("\n");
+ 
+   printWindow.document.open();
+ 
+   printWindow.document.write(`
+     <!DOCTYPE html>
+     <html>
+       <head>
+         <meta charset="UTF-8" />
+         <title>Customer Account Statement</title>
+ 
+         ${styles}
+ 
+         <style>
+           @page {
+             size: A4 landscape;
+             margin: 8mm 5mm;
+           }
+ 
+           html, body {
+             margin: 0 !important;
+             padding: 0 !important;
+             width: 100% !important;
+             background: white !important;
+           }
+ 
+           #customer-statement-print {
+             display: block !important;
+             position: static !important;
+             width: 100% !important;
+             height: auto !important;
+             margin: 0 !important;
+             padding: 0 !important;
+             visibility: visible !important;
+           }
+ 
+           #customer-statement-print * {
+             visibility: visible !important;
+           }
+         </style>
+       </head>
+ 
+       <body>
+         ${statementElement.outerHTML}
+       </body>
+     </html>
+   `);
+ 
+   printWindow.document.close();
+ 
+   // Wait for the copied styles and images before printing.
+   setTimeout(() => {
+     printWindow.focus();
+     printWindow.print();
+   }, 1000);
+ 
+ }, 500);
+   };
 
   // export customer statement to excel
   const exportCustomerStatementToExcel = () => {

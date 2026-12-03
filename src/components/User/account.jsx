@@ -53,7 +53,7 @@ const myBrand = JSON.parse(
 
 const userInfo = JSON.parse(localStorage.getItem("userInfo"));
 
-const myLogo = "/assets/logo.png";
+const myLogo = myBrand?.data?.[0]?.logoUrl || "";
 
 const Accounts = () => {
   const [form] = Form.useForm();
@@ -843,7 +843,7 @@ const onFinish = async (values) => {
               <!-- PROFILE -->
               <div class="profile-img">
                 <img
-                  src="${record.profile ? `${API_URL}${record.profile}` : ""}"
+                  src="${record.profileUrl || ""}"
                   alt="Customer"
                 />
               </div>
@@ -1722,25 +1722,21 @@ const printallAccounts = () => {
       width: 150,
       render: (v) => v || "—",
     },
-    {
-      title: "Photo",
-      dataIndex: "profile",
-      render: (_, record) => {
-        console.log("PROFILE:", record.profile);
-
-        return (
-          <Avatar
-            src={`${API_URL}${record.profile}`}
-            alt="profile"
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 50,
-            }}
-          />
-        );
-      },
-    },
+   {
+  title: "Photo",
+  dataIndex: "profileUrl",
+  render: (_, record) => (
+    <Avatar
+      src={record.profileUrl || undefined}
+      alt="profile"
+      style={{
+        width: 40,
+        height: 40,
+        borderRadius: 50,
+      }}
+    />
+  ),
+},
     // Actions (fixed right)
     {
       title: "Print",

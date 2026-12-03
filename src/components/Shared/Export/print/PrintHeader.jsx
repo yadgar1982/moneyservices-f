@@ -12,7 +12,7 @@ const PrintHeader = ({
           <img
             src={logo}
             alt="Company Logo"
-            className="w-30 h-auto object-contain mb-0"
+            className="w-[120px] max-w-[120px] max-h-[70px] h-auto object-contain mb-0"
           />
         )}
 

@@ -114,21 +114,18 @@ const Register = () => {
       const formData = new FormData();
 
       // add normal fields
-    Object.keys(values).forEach((key) => {
-  if (key === "profile") return;
+      Object.keys(values).forEach((key) => {
+        if (key === "profile") return;
 
-  if (key === "isEmployee") {
-    formData.append(
-      "isEmployee",
-      values.isEmployee ? "true" : "false",
-    );
-    return;
-  }
+        if (key === "isEmployee") {
+          formData.append("isEmployee", values.isEmployee ? "true" : "false");
+          return;
+        }
 
-  if (values[key] !== undefined && values[key] !== null) {
-    formData.append(key, values[key]);
-  }
-});
+        if (values[key] !== undefined && values[key] !== null) {
+          formData.append(key, values[key]);
+        }
+      });
 
       //  handle profile image with compression
       if (values.profile && values.profile.length > 0) {
@@ -136,13 +133,19 @@ const Register = () => {
 
         let finalFile = file;
 
-        // only compress if > 500KB
-        if (file.size > 500 * 1024) {
+        // Compress profile image if it is larger than 200 KB
+        if (file.size > 200 * 1024) {
           finalFile = await imageCompression(file, {
-            maxSizeMB: 0.5, // target ~500KB
-            maxWidthOrHeight: 800, // resize helps a lot
+            maxSizeMB: 0.2,
+            maxWidthOrHeight: 800,
             useWebWorker: true,
           });
+        }
+
+        // Make sure the compressed image is not larger than 200 KB
+        if (finalFile.size > 200 * 1024) {
+          toast.error("Profile image must not exceed 200 KB");
+          return;
         }
         // add file
         formData.append("profile", finalFile);
@@ -172,7 +175,6 @@ const Register = () => {
   const handleEdit = (record) => {
     setEdit(true);
     form.setFieldsValue({
-
       _id: record._id,
       fullname: record.fullname,
       email: record.email,
@@ -185,7 +187,7 @@ const Register = () => {
       password: "123456",
       isPass: record.isPass,
       // Attendance
-  isEmployee: record.isEmployee ?? false,
+      isEmployee: record.isEmployee ?? false,
     });
   };
 
@@ -193,24 +195,24 @@ const Register = () => {
     try {
       const formData = new FormData();
 
-    Object.keys(values).forEach((key) => {
-  // Do not update employee ID or employee status
-  if (
-    key === "password" ||
-    key === "employeeId" ||
-    key === "isEmployee"
-  ) {
-    return;
-  }
+      Object.keys(values).forEach((key) => {
+        // Do not update employee ID or employee status
+        if (
+          key === "password" ||
+          key === "employeeId" ||
+          key === "isEmployee"
+        ) {
+          return;
+        }
 
-  if (
-    key !== "profile" &&
-    values[key] !== undefined &&
-    values[key] !== null
-  ) {
-    formData.append(key, values[key]);
-  }
-});
+        if (
+          key !== "profile" &&
+          values[key] !== undefined &&
+          values[key] !== null
+        ) {
+          formData.append(key, values[key]);
+        }
+      });
 
       // handle profile with compression
 
@@ -218,12 +220,19 @@ const Register = () => {
         const file = values.profile[0].originFileObj;
         let finalFile = file;
 
-        if (file.size > 500 * 1024) {
+        // Compress profile image if it is larger than 200 KB
+        if (file.size > 200 * 1024) {
           finalFile = await imageCompression(file, {
-            maxSizeMB: 0.5,
+            maxSizeMB: 0.2,
             maxWidthOrHeight: 800,
             useWebWorker: true,
           });
+        }
+
+        // Make sure the compressed image is not larger than 200 KB
+        if (finalFile.size > 200 * 1024) {
+          toast.error("Profile image must not exceed 200 KB");
+          return;
         }
         formData.append("profile", finalFile);
       }
@@ -263,12 +272,11 @@ const Register = () => {
       render: (v) => v || "—",
     },
     {
-  title: "Employee ID",
-  dataIndex: "employeeId",
-  width: 130,
-  render: (value, record) =>
-    record.isEmployee ? value || "Pending" : "—",
-},
+      title: "Employee ID",
+      dataIndex: "employeeId",
+      width: 130,
+      render: (value, record) => (record.isEmployee ? value || "Pending" : "—"),
+    },
     {
       title: "Mobile",
       dataIndex: "mobile",
@@ -307,7 +315,7 @@ const Register = () => {
 
         return (
           <Avatar
-            src={`${API_URL}${record.profile}`}
+            src={record.profileUrl}
             alt="profile"
             style={{
               width: 40,
