@@ -12,9 +12,7 @@ import {
   Select,
   Row,
   Col,
-  Checkbox,
   Card,
-  Statistic,
   Table,
   Popconfirm,
   Modal,
@@ -24,9 +22,21 @@ import {
   Tabs,
 } from "antd";
 const API_URL = import.meta.env.VITE_API_URL;
-const myBrand = JSON.parse(localStorage.getItem("branding"));
-const myLogo = `${import.meta.env.VITE_ENDPOINT}${myBrand?.data?.[0]?.logo || ""}`;
-const { TextArea } = Input;
+
+const myBrand = JSON.parse(
+  localStorage.getItem("branding") || "{}"
+);
+
+const brandData = myBrand?.data?.[0] || {};
+
+const logoPath = brandData.logoUrl || brandData.logo || "";
+
+const myLogo = logoPath.startsWith("http")
+  ? logoPath
+  : logoPath
+    ? `${API_URL?.replace(/\/$/, "")}/${logoPath.replace(/^\//, "")}`
+    : "";
+
 
 import { useSelector, useDispatch } from "react-redux";
 

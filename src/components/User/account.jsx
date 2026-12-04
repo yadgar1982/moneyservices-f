@@ -270,684 +270,1194 @@ const onFinish = async (values) => {
 
   // Print Account
 
-   const printAccount = (record) => {
-    const getBalancesByAccount = (transactions = [], accountNo) => {
-      const balances = {};
+  //  const printAccount = (record) => {
+  //   const getBalancesByAccount = (transactions = [], accountNo) => {
+  //     const balances = {};
 
-      transactions.forEach((t) => {
-        if (Number(t.accountNo) !== Number(accountNo)) return;
+  //     transactions.forEach((t) => {
+  //       if (Number(t.accountNo) !== Number(accountNo)) return;
 
-        const currency = t.currency;
-        const amount = Number(t.amount) || 0;
+  //       const currency = t.currency;
+  //       const amount = Number(t.amount) || 0;
 
-        if (!balances[currency]) {
-          balances[currency] = 0;
-        }
+  //       if (!balances[currency]) {
+  //         balances[currency] = 0;
+  //       }
 
-        if (t.transactionType === "credit") {
-          balances[currency] += amount;
-        } else if (t.transactionType === "debit") {
-          balances[currency] -= amount;
-        }
-      });
+  //       if (t.transactionType === "credit") {
+  //         balances[currency] += amount;
+  //       } else if (t.transactionType === "debit") {
+  //         balances[currency] -= amount;
+  //       }
+  //     });
 
-      return balances;
-    };
+  //     return balances;
+  //   };
 
-    const printWindow = window.open("", "", "width=900,height=700");
+  //   const printWindow = window.open("", "", "width=900,height=700");
 
-    if (!printWindow) {
-      alert("Popup blocked!");
-      return;
-    }
+  //   if (!printWindow) {
+  //     alert("Popup blocked!");
+  //     return;
+  //   }
 
-    const balances = getBalancesByAccount(transactions, record.accountNo);
+  //   const balances = getBalancesByAccount(transactions, record.accountNo);
 
-    const balanceHTML = Object.entries(balances)
-      .map(
-        ([currency, balance]) => `
-        <div class="balance-card">
-          <div class="currency">${currency}</div>
-          <div class="balance">
-            ${Number(balance).toLocaleString(undefined, {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })}
-          </div>
+  //   const balanceHTML = Object.entries(balances)
+  //     .map(
+  //       ([currency, balance]) => `
+  //       <div class="balance-card">
+  //         <div class="currency">${currency}</div>
+  //         <div class="balance">
+  //           ${Number(balance).toLocaleString(undefined, {
+  //             minimumFractionDigits: 2,
+  //             maximumFractionDigits: 2,
+  //           })}
+  //         </div>
+  //       </div>
+  //     `,
+  //     )
+  //     .join("");
+
+
+  //   printWindow.document.write(`
+  //   <!DOCTYPE html>
+  //   <html>
+  //     <head>
+  //       <title>Account Statement - ${record.accountNo || ""}</title>
+
+  //       <style>
+  //         * {
+  //           box-sizing: border-box;
+  //         }
+
+  //         body {
+  //           margin: 0;
+  //           padding: 30px;
+  //           background: #f4f6f8;
+  //           color: #1f2937;
+  //           font-family: Arial, Helvetica, sans-serif;
+  //           font-size: 13px;
+  //         }
+
+  //         .container {
+  //           width: 100%;
+  //           max-width: 800px;
+  //           margin: 0 auto;
+  //           background: #ffffff;
+  //           border: 1px solid #e5e7eb;
+  //           box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+  //         }
+
+  //         /* ================= HEADER ================= */
+
+  //         .header {
+  //           padding: 28px 35px 22px;
+  //           text-align: center;
+  //           border-bottom: 1px solid #e5e7eb;
+  //         }
+
+  //         .logo {
+  //           width: 85px;
+  //           height: 85px;
+  //           margin: 0 auto 10px;
+  //           display: flex;
+  //           align-items: center;
+  //           justify-content: center;
+  //         }
+
+  //         .logo img {
+  //           width: 100%;
+  //           height: 100%;
+  //           object-fit: contain;
+  //           display: block;
+  //         }
+
+  //         .company-name {
+  //           margin: 5px 0 3px;
+  //           font-size: 20px;
+  //           font-weight: 700;
+  //           color: #173b70;
+  //           letter-spacing: 0.2px;
+  //         }
+
+  //         .company-contact {
+  //           margin: 3px 0;
+  //           font-size: 11px;
+  //           color: #6b7280;
+  //         }
+
+  //         .company-address {
+  //           margin: 3px 0 0;
+  //           font-size: 11px;
+  //           color: #9ca3af;
+  //         }
+
+  //         .statement-title {
+  //           margin-top: 18px;
+  //           font-size: 14px;
+  //           font-weight: 700;
+  //           color: #173b70;
+  //           letter-spacing: 1.5px;
+  //           text-transform: uppercase;
+  //         }
+
+  //         /* ================= ACCOUNT HEADER ================= */
+
+  //         .account-header {
+  //           display: flex;
+  //           justify-content: space-between;
+  //           align-items: center;
+  //           padding: 16px 35px;
+  //           background: #f8fafc;
+  //           border-bottom: 1px solid #e5e7eb;
+  //         }
+
+  //         .account-label {
+  //           font-size: 10px;
+  //           color: #94a3b8;
+  //           text-transform: uppercase;
+  //           letter-spacing: 0.7px;
+  //           margin-bottom: 3px;
+  //         }
+
+  //         .account-value {
+  //           font-size: 14px;
+  //           font-weight: 700;
+  //           color: #1e293b;
+  //         }
+
+  //         .account-date {
+  //           text-align: right;
+  //         }
+
+  //         /* ================= CONTENT ================= */
+
+  //         .section {
+  //           padding: 22px 35px;
+  //         }
+
+  //         .section-title {
+  //           margin-bottom: 14px;
+  //           padding-bottom: 8px;
+  //           border-bottom: 1px solid #e5e7eb;
+  //           color: #173b70;
+  //           font-size: 11px;
+  //           font-weight: 700;
+  //           letter-spacing: 0.8px;
+  //           text-transform: uppercase;
+  //         }
+
+  //         /* ================= CUSTOMER ================= */
+
+  //         .customer-area {
+  //           display: flex;
+  //           gap: 22px;
+  //           align-items: flex-start;
+  //         }
+
+  //         .profile-img {
+  //           width: 72px;
+  //           height: 72px;
+  //           flex-shrink: 0;
+  //           overflow: hidden;
+  //           border-radius: 8px;
+  //           border: 1px solid #dbe2ea;
+  //           background: #f8fafc;
+  //         }
+
+  //         .profile-img img {
+  //           width: 100%;
+  //           height: 100%;
+  //           object-fit: cover;
+  //           display: block;
+  //         }
+
+  //         .info-grid {
+  //           flex: 1;
+  //           display: grid;
+  //           grid-template-columns: 1fr 1fr;
+  //           column-gap: 40px;
+  //           row-gap: 12px;
+  //         }
+
+  //         .info-item span {
+  //           display: block;
+  //           margin-bottom: 3px;
+  //           color: #94a3b8;
+  //           font-size: 10px;
+  //           text-transform: uppercase;
+  //           letter-spacing: 0.4px;
+  //         }
+
+  //         .info-item strong {
+  //           display: block;
+  //           color: #334155;
+  //           font-size: 12px;
+  //           font-weight: 600;
+  //         }
+
+  //         /* ================= BALANCES ================= */
+
+  //         .balances {
+  //           display: grid;
+  //           grid-template-columns: repeat(
+  //             auto-fit,
+  //             minmax(150px, 1fr)
+  //           );
+  //           gap: 10px;
+  //         }
+
+  //         .balance-card {
+  //           padding: 13px 15px;
+  //           border: 1px solid #dbe4ee;
+  //           border-radius: 6px;
+  //           background: #f8fafc;
+  //         }
+
+  //         .currency {
+  //           margin-bottom: 5px;
+  //           color: #64748b;
+  //           font-size: 10px;
+  //           font-weight: 600;
+  //           letter-spacing: 0.6px;
+  //         }
+
+  //         .balance {
+  //           color: #173b70;
+  //           font-size: 17px;
+  //           font-weight: 700;
+  //         }
+
+  //         .no-balance {
+  //           padding: 12px 0;
+  //           color: #94a3b8;
+  //           font-size: 12px;
+  //         }
+
+  //         /* ================= FOOTER ================= */
+
+  //         .footer {
+  //           margin-top: 5px;
+  //           padding: 16px 35px;
+  //           border-top: 1px solid #e5e7eb;
+  //           text-align: center;
+  //           color: #94a3b8;
+  //           font-size: 10px;
+  //         }
+
+  //         .footer strong {
+  //           color: #64748b;
+  //           font-weight: 600;
+  //         }
+
+  //         /* ================= PRINT ================= */
+
+  //         /* Let the browser print dialog control Portrait or Landscape. */
+  //         @page {
+  //           size: auto;
+  //           margin: 7mm;
+  //         }
+
+  //         @media print {
+  //           html,
+  //           body {
+  //             width: 100% !important;
+  //             margin: 0 !important;
+  //             padding: 0 !important;
+  //             background: #ffffff !important;
+  //             color: #1f2937 !important;
+  //             -webkit-print-color-adjust: exact;
+  //             print-color-adjust: exact;
+  //           }
+
+  //           .container {
+  //             display: flex !important;
+  //             flex-direction: column !important;
+  //             width: 100% !important;
+  //             max-width: none !important;
+  //             min-height: 0 !important;
+  //             margin: 0 !important;
+  //             border: 0 !important;
+  //             box-shadow: none !important;
+  //             break-inside: avoid !important;
+  //             page-break-inside: avoid !important;
+  //           }
+
+  //           .header,
+  //           .account-header,
+  //           .section,
+  //           .footer {
+  //             flex-shrink: 0 !important;
+  //             break-inside: avoid !important;
+  //             page-break-inside: avoid !important;
+  //           }
+
+  //           .header {
+  //             padding: 8px 22px 8px !important;
+  //           }
+
+  //           .logo {
+  //             width: 56px !important;
+  //             height: 56px !important;
+  //             margin: 0 auto 5px !important;
+  //           }
+
+  //           .header h2 {
+  //             margin: 3px 0 !important;
+  //             color: #173b70 !important;
+  //             font-size: 17px !important;
+  //             line-height: 1.2 !important;
+  //           }
+
+  //           .company-contact,
+  //           .company-address {
+  //             margin: 2px 0 !important;
+  //             font-size: 10px !important;
+  //             line-height: 1.25 !important;
+  //           }
+
+  //           .statement-title {
+  //             margin-top: 8px !important;
+  //             font-size: 11px !important;
+  //             letter-spacing: 1.1px !important;
+  //           }
+
+  //           .account-header {
+  //             padding: 8px 22px !important;
+  //           }
+
+  //           .account-label {
+  //             font-size: 9px !important;
+  //           }
+
+  //           .account-value {
+  //             font-size: 12px !important;
+  //           }
+
+  //           .section {
+  //             padding: 9px 22px !important;
+  //           }
+
+  //           .section-title {
+  //             margin-bottom: 7px !important;
+  //             padding-bottom: 5px !important;
+  //             font-size: 10px !important;
+  //           }
+
+  //           .customer-area {
+  //             gap: 14px !important;
+  //           }
+
+  //           .profile-img {
+  //             width: 60px !important;
+  //             height: 60px !important;
+  //           }
+
+  //           .info-grid {
+  //             column-gap: 24px !important;
+  //             row-gap: 6px !important;
+  //           }
+
+  //           .info-item span {
+  //             margin-bottom: 2px !important;
+  //             font-size: 9px !important;
+  //           }
+
+  //           .info-item strong {
+  //             font-size: 11px !important;
+  //             line-height: 1.2 !important;
+  //             overflow-wrap: anywhere !important;
+  //           }
+
+  //           .balances {
+  //             grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  //             gap: 8px !important;
+  //           }
+
+  //           .balance-card {
+  //             padding: 8px 10px !important;
+  //           }
+
+  //           .currency {
+  //             margin-bottom: 3px !important;
+  //             font-size: 9px !important;
+  //           }
+
+  //           .balance {
+  //             font-size: 15px !important;
+  //           }
+
+  //           .no-balance {
+  //             font-size: 11px !important;
+  //           }
+
+  //           .footer {
+  //             margin-top: 0 !important;
+  //             padding: 8px 22px !important;
+  //             font-size: 9px !important;
+  //             line-height: 1.3 !important;
+  //             border-top: 1px solid #e5e7eb !important;
+  //           }
+  //         }
+
+  //         /* Landscape has less page height, so tighten vertical spacing only.
+  //            Keep the complete statement together; never allow the footer to split. */
+  //         @media print and (orientation: landscape) {
+  //           .header {
+  //             padding-top: 4px !important;
+  //             padding-bottom: 5px !important;
+  //           }
+
+  //           .logo {
+  //             width: 44px !important;
+  //             height: 44px !important;
+  //             margin-bottom: 3px !important;
+  //           }
+
+  //           .header h2 {
+  //             font-size: 16px !important;
+  //           }
+
+  //           .statement-title {
+  //             margin-top: 5px !important;
+  //           }
+
+  //           .account-header {
+  //             padding-top: 6px !important;
+  //             padding-bottom: 6px !important;
+  //           }
+
+  //           .section {
+  //             padding-top: 6px !important;
+  //             padding-bottom: 6px !important;
+  //           }
+
+  //           .section-title {
+  //             margin-bottom: 5px !important;
+  //             padding-bottom: 3px !important;
+  //           }
+
+  //           .profile-img {
+  //             width: 54px !important;
+  //             height: 54px !important;
+  //           }
+
+  //           .info-grid {
+  //             row-gap: 4px !important;
+  //           }
+
+  //           .balance-card {
+  //             padding-top: 6px !important;
+  //             padding-bottom: 6px !important;
+  //           }
+
+  //           .footer {
+  //             padding-top: 6px !important;
+  //             padding-bottom: 6px !important;
+  //           }
+  //         }
+
+  //       </style>
+  //     </head>
+
+  //     <body>
+
+  //       <div class="container">
+
+  //         <!-- COMPANY HEADER -->
+  //          <div class="header">
+
+  //         <div class="logo">
+  //           <img src="${myLogo}" alt="Company Logo" />
+  //         </div>
+
+  //         <h2>
+  //           ${myBrand?.data?.[0]?.companyName || "Company Name"}
+  //         </h2>
+
+  //           <div class="company-contact">
+  //             ${myBrand?.data?.[0]?.email || ""}
+  //             ${myBrand?.data?.[0]?.email && myBrand?.data?.[0]?.mobile ? " | " : ""}
+  //             ${myBrand?.data?.[0]?.mobile || ""}
+  //           </div>
+
+  //           <div class="company-address">
+  //             ${myBrand?.data?.[0]?.address || ""}
+  //           </div>
+
+  //           <div class="statement-title">
+  //             Customer Account Statement
+  //           </div>
+
+  //         </div>
+
+  //         <!-- ACCOUNT SUMMARY -->
+  //         <div class="account-header">
+
+  //           <div>
+  //             <div class="account-label">
+  //               Account Holder
+  //             </div>
+
+  //             <div class="account-value">
+  //               ${record.fullname || "-"}
+  //             </div>
+  //           </div>
+
+  //           <div>
+  //             <div class="account-label">
+  //               Account Number
+  //             </div>
+
+  //             <div class="account-value">
+  //               ${record.accountNo || "-"}
+  //             </div>
+  //           </div>
+
+  //           <div class="account-date">
+  //             <div class="account-label">
+  //               Statement Date
+  //             </div>
+
+  //             <div class="account-value">
+  //               ${
+  //                 record.createdAt
+  //                   ? new Date(record.createdAt).toLocaleDateString()
+  //                   : new Date().toLocaleDateString()
+  //               }
+  //             </div>
+  //           </div>
+
+  //         </div>
+
+  //         <!-- CUSTOMER INFORMATION -->
+  //         <div class="section">
+
+  //           <div class="section-title">
+  //             Customer Information
+  //           </div>
+
+  //           <div class="customer-area">
+
+  //             <!-- PROFILE -->
+  //             <div class="profile-img">
+  //               <img
+  //                 src="${record.profileUrl || ""}"
+  //                 alt="Customer"
+  //               />
+  //             </div>
+
+  //             <!-- DETAILS -->
+  //             <div class="info-grid">
+
+  //               <div class="info-item">
+  //                 <span>Full Name</span>
+  //                 <strong>
+  //                   ${record.fullname || "-"}
+  //                 </strong>
+  //               </div>
+
+  //               <div class="info-item">
+  //                 <span>Account Number</span>
+  //                 <strong>
+  //                   ${record.accountNo || "-"}
+  //                 </strong>
+  //               </div>
+
+  //               <div class="info-item">
+  //                 <span>Reference</span>
+  //                 <strong>
+  //                   ${record.reference || "-"}
+  //                 </strong>
+  //               </div>
+
+  //               <div class="info-item">
+  //                 <span>Email</span>
+  //                 <strong>
+  //                   ${record.email || "-"}
+  //                 </strong>
+  //               </div>
+
+  //               <div class="info-item">
+  //                 <span>Mobile</span>
+  //                 <strong>
+  //                   ${record.mobile || "-"}
+  //                 </strong>
+  //               </div>
+
+  //               <div class="info-item">
+  //                 <span>Country</span>
+  //                 <strong>
+  //                   ${record.country || "-"}
+  //                 </strong>
+  //               </div>
+
+  //               <div class="info-item">
+  //                 <span>Address</span>
+  //                 <strong>
+  //                   ${record.address || "-"}
+  //                 </strong>
+  //               </div>
+
+  //             </div>
+
+  //           </div>
+
+  //         </div>
+
+  //         <!-- BALANCES -->
+  //         <div class="section">
+
+  //           <div class="section-title">
+  //             Account Balances
+  //           </div>
+
+  //           <div class="balances">
+  //             ${
+  //               balanceHTML ||
+  //               `<div class="no-balance">
+  //                 No balance available
+  //               </div>`
+  //             }
+  //           </div>
+
+  //         </div>
+
+  //         <!-- FOOTER -->
+  //         <div class="footer">
+  //           Powered by
+  //           <strong>
+  //             ${myBrand?.data?.[0]?.companyName || "Your Company"}
+  //           </strong>
+  //           <br />
+  //           Please keep this statement for your records.
+  //         </div>
+
+  //       </div>
+
+  //     </body>
+  //   </html>
+  // `);
+
+  //   printWindow.document.close();
+
+  //   // Give the logo and profile image time to load
+  //   setTimeout(() => {
+  //     printWindow.print();
+  //     printWindow.close();
+  //   }, 1500);
+  // };
+
+
+
+const printAccount = (record) => {
+  const getBalancesByAccount = (transactions = [], accountNo) => {
+    const balances = {};
+
+    transactions.forEach((t) => {
+      if (Number(t.accountNo) !== Number(accountNo)) return;
+
+      const currency = t.currency;
+      const amount = Number(t.amount) || 0;
+
+      if (!balances[currency]) balances[currency] = 0;
+
+      if (t.transactionType === "credit") {
+        balances[currency] += amount;
+      } else if (t.transactionType === "debit") {
+        balances[currency] -= amount;
+      }
+    });
+
+    return balances;
+  };
+
+  const printWindow = window.open("", "_blank", "width=1000,height=800");
+
+  if (!printWindow) {
+    toast.error("Please allow pop-ups to print this account.");
+    return;
+  }
+
+  // Company branding
+  let branding = {};
+
+  try {
+    branding = JSON.parse(localStorage.getItem("branding") || "{}");
+  } catch (error) {
+    console.error("Branding could not be loaded:", error);
+  }
+
+  const brandData = Array.isArray(branding?.data)
+    ? branding.data[0] || {}
+    : branding || {};
+
+  const companyName = brandData.companyName || "Money Services";
+  const companyAddress = brandData.address || "";
+  const companyMobile = brandData.mobile || "";
+  const companyEmail = brandData.email || "";
+
+  const logoFile = brandData.logoUrl || brandData.logo || "";
+  const endpoint = import.meta.env.VITE_ENDPOINT || API_URL || "";
+
+  const logoUrl = logoFile
+    ? logoFile.startsWith("http")
+      ? logoFile
+      : `${endpoint.replace(/\/$/, "")}/${logoFile.replace(/^\//, "")}`
+    : "";
+
+  const escapeHTML = (value) =>
+    String(value ?? "—").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    })[char]);
+
+  const balances = getBalancesByAccount(transactions, record.accountNo);
+
+  const balanceHTML = Object.entries(balances)
+    .map(([currency, balance]) => `
+      <div class="balance-card">
+        <div class="currency">${escapeHTML(currency)}</div>
+        <div class="balance">
+          ${balance.toLocaleString(undefined, {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}
         </div>
-      `,
-      )
-      .join("");
+        <div class="balance-label">Available Balance</div>
+      </div>
+    `)
+    .join("");
 
+  const profileUrl = record.profileUrl || "";
 
-    printWindow.document.write(`
+  printWindow.document.write(`
     <!DOCTYPE html>
     <html>
-      <head>
-        <title>Account Statement - ${record.accountNo || ""}</title>
+    <head>
+      <title>Account Statement - ${escapeHTML(record.accountNo)}</title>
 
-        <style>
-          * {
-            box-sizing: border-box;
-          }
+      <style>
+        * {
+          box-sizing: border-box;
+        }
 
+        body {
+          margin: 0;
+          padding: 30px;
+          background: #f1f5f9;
+          color: #1e293b;
+          font-family: Arial, Helvetica, sans-serif;
+        }
+
+        .document {
+          max-width: 900px;
+          margin: auto;
+          padding: 35px;
+          background: white;
+          border: 1px solid #e2e8f0;
+        }
+
+        .company-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 20px;
+          padding-bottom: 25px;
+          border-bottom: 3px solid #173b70;
+        }
+
+        .brand {
+          display: flex;
+          align-items: center;
+          gap: 18px;
+        }
+
+        .logo {
+          max-width: 110px;
+          max-height: 80px;
+          object-fit: contain;
+        }
+
+        .company-name {
+          color: #173b70;
+          font-size: 23px;
+          font-weight: 800;
+          margin-bottom: 7px;
+        }
+
+        .company-info {
+          color: #64748b;
+          font-size: 11px;
+          line-height: 1.8;
+        }
+
+        .document-label {
+          text-align: right;
+          color: #173b70;
+          font-size: 12px;
+          font-weight: bold;
+          letter-spacing: 1.5px;
+        }
+
+        .document-label span {
+          display: block;
+          margin-top: 7px;
+          color: #94a3b8;
+          font-size: 10px;
+          font-weight: normal;
+          letter-spacing: 0;
+        }
+
+        .account-heading {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 20px;
+          margin: 25px 0;
+          padding: 20px;
+          background: #f1f5f9;
+          border-radius: 8px;
+        }
+
+        .account-holder {
+          color: #173b70;
+          font-size: 22px;
+          font-weight: bold;
+          margin-bottom: 7px;
+        }
+
+        .account-meta {
+          color: #64748b;
+          font-size: 12px;
+          line-height: 1.8;
+        }
+
+        .account-number {
+          text-align: right;
+        }
+
+        .label {
+          color: #94a3b8;
+          font-size: 10px;
+          text-transform: uppercase;
+          letter-spacing: .8px;
+          margin-bottom: 6px;
+        }
+
+        .value {
+          color: #173b70;
+          font-size: 16px;
+          font-weight: bold;
+        }
+
+        .section {
+          margin-top: 27px;
+        }
+
+        .section-title {
+          color: #173b70;
+          font-size: 12px;
+          font-weight: bold;
+          letter-spacing: 1px;
+          text-transform: uppercase;
+          padding-bottom: 10px;
+          margin-bottom: 15px;
+          border-bottom: 1px solid #cbd5e1;
+        }
+
+        .customer-area {
+          display: flex;
+          gap: 22px;
+          align-items: flex-start;
+        }
+
+        .profile-img {
+          width: 95px;
+          height: 105px;
+          flex-shrink: 0;
+          object-fit: cover;
+          border: 1px solid #dbe2ea;
+          border-radius: 8px;
+        }
+
+        .profile-placeholder {
+          width: 95px;
+          height: 105px;
+          flex-shrink: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #94a3b8;
+          background: #f1f5f9;
+          border: 1px solid #dbe2ea;
+          border-radius: 8px;
+          font-size: 11px;
+        }
+
+        .info-grid {
+          flex: 1;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 15px 30px;
+        }
+
+        .info-item {
+          min-width: 0;
+        }
+
+        .info-item span {
+          display: block;
+          color: #94a3b8;
+          font-size: 10px;
+          text-transform: uppercase;
+          letter-spacing: .5px;
+          margin-bottom: 6px;
+        }
+
+        .info-item strong {
+          display: block;
+          color: #334155;
+          font-size: 12px;
+          font-weight: 600;
+          overflow-wrap: anywhere;
+        }
+
+        .balances {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 13px;
+        }
+
+        .balance-card {
+          padding: 18px;
+          background: #f8fafc;
+          border: 1px solid #dbe4ee;
+          border-left: 4px solid #173b70;
+          border-radius: 7px;
+        }
+
+        .currency {
+          color: #64748b;
+          font-size: 11px;
+          font-weight: bold;
+          letter-spacing: 1px;
+          margin-bottom: 8px;
+        }
+
+        .balance {
+          color: #173b70;
+          font-size: 22px;
+          font-weight: bold;
+        }
+
+        .balance-label {
+          color: #94a3b8;
+          font-size: 10px;
+          margin-top: 5px;
+        }
+
+        .no-balance {
+          padding: 20px;
+          color: #94a3b8;
+          background: #f8fafc;
+          border: 1px dashed #cbd5e1;
+          border-radius: 6px;
+          font-size: 12px;
+        }
+
+        .footer {
+          margin-top: 40px;
+          padding-top: 15px;
+          border-top: 1px solid #cbd5e1;
+          display: flex;
+          justify-content: space-between;
+          gap: 15px;
+          color: #94a3b8;
+          font-size: 10px;
+        }
+
+        @page {
+          size: A4 portrait;
+          margin: 10mm;
+        }
+
+        @media print {
           body {
-            margin: 0;
-            padding: 30px;
-            background: #f4f6f8;
-            color: #1f2937;
-            font-family: Arial, Helvetica, sans-serif;
-            font-size: 13px;
+            padding: 0;
+            background: white;
+            print-color-adjust: exact;
+            -webkit-print-color-adjust: exact;
           }
 
-          .container {
-            width: 100%;
-            max-width: 800px;
-            margin: 0 auto;
-            background: #ffffff;
-            border: 1px solid #e5e7eb;
-            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+          .document {
+            max-width: none;
+            border: none;
+            padding: 10px;
           }
 
-          /* ================= HEADER ================= */
-
-          .header {
-            padding: 28px 35px 22px;
-            text-align: center;
-            border-bottom: 1px solid #e5e7eb;
-          }
-
-          .logo {
-            width: 85px;
-            height: 85px;
-            margin: 0 auto 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-          }
-
-          .logo img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            display: block;
-          }
-
-          .company-name {
-            margin: 5px 0 3px;
-            font-size: 20px;
-            font-weight: 700;
-            color: #173b70;
-            letter-spacing: 0.2px;
-          }
-
-          .company-contact {
-            margin: 3px 0;
-            font-size: 11px;
-            color: #6b7280;
-          }
-
-          .company-address {
-            margin: 3px 0 0;
-            font-size: 11px;
-            color: #9ca3af;
-          }
-
-          .statement-title {
-            margin-top: 18px;
-            font-size: 14px;
-            font-weight: 700;
-            color: #173b70;
-            letter-spacing: 1.5px;
-            text-transform: uppercase;
-          }
-
-          /* ================= ACCOUNT HEADER ================= */
-
-          .account-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 16px 35px;
-            background: #f8fafc;
-            border-bottom: 1px solid #e5e7eb;
-          }
-
-          .account-label {
-            font-size: 10px;
-            color: #94a3b8;
-            text-transform: uppercase;
-            letter-spacing: 0.7px;
-            margin-bottom: 3px;
-          }
-
-          .account-value {
-            font-size: 14px;
-            font-weight: 700;
-            color: #1e293b;
-          }
-
-          .account-date {
-            text-align: right;
-          }
-
-          /* ================= CONTENT ================= */
-
-          .section {
-            padding: 22px 35px;
-          }
-
-          .section-title {
-            margin-bottom: 14px;
-            padding-bottom: 8px;
-            border-bottom: 1px solid #e5e7eb;
-            color: #173b70;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.8px;
-            text-transform: uppercase;
-          }
-
-          /* ================= CUSTOMER ================= */
-
-          .customer-area {
-            display: flex;
-            gap: 22px;
-            align-items: flex-start;
-          }
-
-          .profile-img {
-            width: 72px;
-            height: 72px;
-            flex-shrink: 0;
-            overflow: hidden;
-            border-radius: 8px;
-            border: 1px solid #dbe2ea;
-            background: #f8fafc;
-          }
-
-          .profile-img img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-          }
-
-          .info-grid {
-            flex: 1;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            column-gap: 40px;
-            row-gap: 12px;
-          }
-
-          .info-item span {
-            display: block;
-            margin-bottom: 3px;
-            color: #94a3b8;
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
-          }
-
-          .info-item strong {
-            display: block;
-            color: #334155;
-            font-size: 12px;
-            font-weight: 600;
-          }
-
-          /* ================= BALANCES ================= */
-
-          .balances {
-            display: grid;
-            grid-template-columns: repeat(
-              auto-fit,
-              minmax(150px, 1fr)
-            );
-            gap: 10px;
-          }
-
+          .section,
+          .account-heading,
           .balance-card {
-            padding: 13px 15px;
-            border: 1px solid #dbe4ee;
-            border-radius: 6px;
-            background: #f8fafc;
+            break-inside: avoid;
+            page-break-inside: avoid;
           }
+        }
+      </style>
+    </head>
 
-          .currency {
-            margin-bottom: 5px;
-            color: #64748b;
-            font-size: 10px;
-            font-weight: 600;
-            letter-spacing: 0.6px;
-          }
+    <body>
+      <div class="document">
 
-          .balance {
-            color: #173b70;
-            font-size: 17px;
-            font-weight: 700;
-          }
-
-          .no-balance {
-            padding: 12px 0;
-            color: #94a3b8;
-            font-size: 12px;
-          }
-
-          /* ================= FOOTER ================= */
-
-          .footer {
-            margin-top: 5px;
-            padding: 16px 35px;
-            border-top: 1px solid #e5e7eb;
-            text-align: center;
-            color: #94a3b8;
-            font-size: 10px;
-          }
-
-          .footer strong {
-            color: #64748b;
-            font-weight: 600;
-          }
-
-          /* ================= PRINT ================= */
-
-          /* Let the browser print dialog control Portrait or Landscape. */
-          @page {
-            size: auto;
-            margin: 7mm;
-          }
-
-          @media print {
-            html,
-            body {
-              width: 100% !important;
-              margin: 0 !important;
-              padding: 0 !important;
-              background: #ffffff !important;
-              color: #1f2937 !important;
-              -webkit-print-color-adjust: exact;
-              print-color-adjust: exact;
+        <div class="company-header">
+          <div class="brand">
+            ${
+              logoUrl
+                ? `<img class="logo" src="${escapeHTML(logoUrl)}" alt="Company Logo">`
+                : ""
             }
-
-            .container {
-              display: flex !important;
-              flex-direction: column !important;
-              width: 100% !important;
-              max-width: none !important;
-              min-height: 0 !important;
-              margin: 0 !important;
-              border: 0 !important;
-              box-shadow: none !important;
-              break-inside: avoid !important;
-              page-break-inside: avoid !important;
-            }
-
-            .header,
-            .account-header,
-            .section,
-            .footer {
-              flex-shrink: 0 !important;
-              break-inside: avoid !important;
-              page-break-inside: avoid !important;
-            }
-
-            .header {
-              padding: 8px 22px 8px !important;
-            }
-
-            .logo {
-              width: 56px !important;
-              height: 56px !important;
-              margin: 0 auto 5px !important;
-            }
-
-            .header h2 {
-              margin: 3px 0 !important;
-              color: #173b70 !important;
-              font-size: 17px !important;
-              line-height: 1.2 !important;
-            }
-
-            .company-contact,
-            .company-address {
-              margin: 2px 0 !important;
-              font-size: 10px !important;
-              line-height: 1.25 !important;
-            }
-
-            .statement-title {
-              margin-top: 8px !important;
-              font-size: 11px !important;
-              letter-spacing: 1.1px !important;
-            }
-
-            .account-header {
-              padding: 8px 22px !important;
-            }
-
-            .account-label {
-              font-size: 9px !important;
-            }
-
-            .account-value {
-              font-size: 12px !important;
-            }
-
-            .section {
-              padding: 9px 22px !important;
-            }
-
-            .section-title {
-              margin-bottom: 7px !important;
-              padding-bottom: 5px !important;
-              font-size: 10px !important;
-            }
-
-            .customer-area {
-              gap: 14px !important;
-            }
-
-            .profile-img {
-              width: 60px !important;
-              height: 60px !important;
-            }
-
-            .info-grid {
-              column-gap: 24px !important;
-              row-gap: 6px !important;
-            }
-
-            .info-item span {
-              margin-bottom: 2px !important;
-              font-size: 9px !important;
-            }
-
-            .info-item strong {
-              font-size: 11px !important;
-              line-height: 1.2 !important;
-              overflow-wrap: anywhere !important;
-            }
-
-            .balances {
-              grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-              gap: 8px !important;
-            }
-
-            .balance-card {
-              padding: 8px 10px !important;
-            }
-
-            .currency {
-              margin-bottom: 3px !important;
-              font-size: 9px !important;
-            }
-
-            .balance {
-              font-size: 15px !important;
-            }
-
-            .no-balance {
-              font-size: 11px !important;
-            }
-
-            .footer {
-              margin-top: 0 !important;
-              padding: 8px 22px !important;
-              font-size: 9px !important;
-              line-height: 1.3 !important;
-              border-top: 1px solid #e5e7eb !important;
-            }
-          }
-
-          /* Landscape has less page height, so tighten vertical spacing only.
-             Keep the complete statement together; never allow the footer to split. */
-          @media print and (orientation: landscape) {
-            .header {
-              padding-top: 4px !important;
-              padding-bottom: 5px !important;
-            }
-
-            .logo {
-              width: 44px !important;
-              height: 44px !important;
-              margin-bottom: 3px !important;
-            }
-
-            .header h2 {
-              font-size: 16px !important;
-            }
-
-            .statement-title {
-              margin-top: 5px !important;
-            }
-
-            .account-header {
-              padding-top: 6px !important;
-              padding-bottom: 6px !important;
-            }
-
-            .section {
-              padding-top: 6px !important;
-              padding-bottom: 6px !important;
-            }
-
-            .section-title {
-              margin-bottom: 5px !important;
-              padding-bottom: 3px !important;
-            }
-
-            .profile-img {
-              width: 54px !important;
-              height: 54px !important;
-            }
-
-            .info-grid {
-              row-gap: 4px !important;
-            }
-
-            .balance-card {
-              padding-top: 6px !important;
-              padding-bottom: 6px !important;
-            }
-
-            .footer {
-              padding-top: 6px !important;
-              padding-bottom: 6px !important;
-            }
-          }
-
-        </style>
-      </head>
-
-      <body>
-
-        <div class="container">
-
-          <!-- COMPANY HEADER -->
-           <div class="header">
-
-          <div class="logo">
-            <img src="${myLogo}" alt="Company Logo" />
-          </div>
-
-          <h2>
-            ${myBrand?.data?.[0]?.companyName || "Company Name"}
-          </h2>
-
-            <div class="company-contact">
-              ${myBrand?.data?.[0]?.email || ""}
-              ${myBrand?.data?.[0]?.email && myBrand?.data?.[0]?.mobile ? " | " : ""}
-              ${myBrand?.data?.[0]?.mobile || ""}
-            </div>
-
-            <div class="company-address">
-              ${myBrand?.data?.[0]?.address || ""}
-            </div>
-
-            <div class="statement-title">
-              Customer Account Statement
-            </div>
-
-          </div>
-
-          <!-- ACCOUNT SUMMARY -->
-          <div class="account-header">
 
             <div>
-              <div class="account-label">
-                Account Holder
-              </div>
-
-              <div class="account-value">
-                ${record.fullname || "-"}
-              </div>
-            </div>
-
-            <div>
-              <div class="account-label">
-                Account Number
-              </div>
-
-              <div class="account-value">
-                ${record.accountNo || "-"}
+              <div class="company-name">${escapeHTML(companyName)}</div>
+              <div class="company-info">
+                ${companyAddress ? `${escapeHTML(companyAddress)}<br>` : ""}
+                ${companyMobile ? `Mobile: ${escapeHTML(companyMobile)}<br>` : ""}
+                ${companyEmail ? `Email: ${escapeHTML(companyEmail)}` : ""}
               </div>
             </div>
-
-            <div class="account-date">
-              <div class="account-label">
-                Statement Date
-              </div>
-
-              <div class="account-value">
-                ${
-                  record.createdAt
-                    ? new Date(record.createdAt).toLocaleDateString()
-                    : new Date().toLocaleDateString()
-                }
-              </div>
-            </div>
-
           </div>
 
-          <!-- CUSTOMER INFORMATION -->
-          <div class="section">
-
-            <div class="section-title">
-              Customer Information
-            </div>
-
-            <div class="customer-area">
-
-              <!-- PROFILE -->
-              <div class="profile-img">
-                <img
-                  src="${record.profileUrl || ""}"
-                  alt="Customer"
-                />
-              </div>
-
-              <!-- DETAILS -->
-              <div class="info-grid">
-
-                <div class="info-item">
-                  <span>Full Name</span>
-                  <strong>
-                    ${record.fullname || "-"}
-                  </strong>
-                </div>
-
-                <div class="info-item">
-                  <span>Account Number</span>
-                  <strong>
-                    ${record.accountNo || "-"}
-                  </strong>
-                </div>
-
-                <div class="info-item">
-                  <span>Reference</span>
-                  <strong>
-                    ${record.reference || "-"}
-                  </strong>
-                </div>
-
-                <div class="info-item">
-                  <span>Email</span>
-                  <strong>
-                    ${record.email || "-"}
-                  </strong>
-                </div>
-
-                <div class="info-item">
-                  <span>Mobile</span>
-                  <strong>
-                    ${record.mobile || "-"}
-                  </strong>
-                </div>
-
-                <div class="info-item">
-                  <span>Country</span>
-                  <strong>
-                    ${record.country || "-"}
-                  </strong>
-                </div>
-
-                <div class="info-item">
-                  <span>Address</span>
-                  <strong>
-                    ${record.address || "-"}
-                  </strong>
-                </div>
-
-              </div>
-
-            </div>
-
+          <div class="document-label">
+            CUSTOMER ACCOUNT
+            <span>ACCOUNT INFORMATION STATEMENT</span>
           </div>
-
-          <!-- BALANCES -->
-          <div class="section">
-
-            <div class="section-title">
-              Account Balances
-            </div>
-
-            <div class="balances">
-              ${
-                balanceHTML ||
-                `<div class="no-balance">
-                  No balance available
-                </div>`
-              }
-            </div>
-
-          </div>
-
-          <!-- FOOTER -->
-          <div class="footer">
-            Powered by
-            <strong>
-              ${myBrand?.data?.[0]?.companyName || "Your Company"}
-            </strong>
-            <br />
-            Please keep this statement for your records.
-          </div>
-
         </div>
 
-      </body>
+        <div class="account-heading">
+          <div>
+            <div class="label">Account Holder</div>
+            <div class="account-holder">${escapeHTML(record.fullname)}</div>
+            <div class="account-meta">
+              Branch: ${escapeHTML(record.branch)}<br>
+              Country: ${escapeHTML(record.country)}
+            </div>
+          </div>
+
+          <div class="account-number">
+            <div class="label">Account Number</div>
+            <div class="value">${escapeHTML(record.accountNo)}</div>
+            <div class="account-meta">
+              Statement Date: ${new Date().toLocaleDateString()}
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Customer Information</div>
+
+          <div class="customer-area">
+            ${
+              profileUrl
+                ? `<img class="profile-img" src="${escapeHTML(profileUrl)}" alt="Customer Photo">`
+                : `<div class="profile-placeholder">No Photo</div>`
+            }
+
+            <div class="info-grid">
+              <div class="info-item">
+                <span>Full Name</span>
+                <strong>${escapeHTML(record.fullname)}</strong>
+              </div>
+
+              <div class="info-item">
+                <span>Account Number</span>
+                <strong>${escapeHTML(record.accountNo)}</strong>
+              </div>
+
+              <div class="info-item">
+                <span>Reference</span>
+                <strong>${escapeHTML(record.reference)}</strong>
+              </div>
+
+              <div class="info-item">
+                <span>Email Address</span>
+                <strong>${escapeHTML(record.email)}</strong>
+              </div>
+
+              <div class="info-item">
+                <span>Mobile Number</span>
+                <strong>${escapeHTML(record.mobile)}</strong>
+              </div>
+
+              <div class="info-item">
+                <span>Country</span>
+                <strong>${escapeHTML(record.country)}</strong>
+              </div>
+
+              <div class="info-item">
+                <span>Address</span>
+                <strong>${escapeHTML(record.address)}</strong>
+              </div>
+
+              <div class="info-item">
+                <span>Branch</span>
+                <strong>${escapeHTML(record.branch)}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Account Balances</div>
+
+          <div class="balances">
+            ${
+              balanceHTML ||
+              `<div class="no-balance">No balance available for this account.</div>`
+            }
+          </div>
+        </div>
+
+        <div class="footer">
+          <span>${escapeHTML(companyName)} | Customer Account Record</span>
+          <span>Printed: ${new Date().toLocaleDateString()}</span>
+        </div>
+
+      </div>
+
+      <script>
+        window.onload = async () => {
+          const images = Array.from(document.images);
+
+          await Promise.all(
+            images.map((img) => {
+              if (img.complete) return Promise.resolve();
+
+              return new Promise((resolve) => {
+                img.onload = resolve;
+                img.onerror = resolve;
+              });
+            })
+          );
+
+          window.focus();
+          window.print();
+        };
+
+        window.onafterprint = () => {
+          window.close();
+        };
+      </script>
+    </body>
     </html>
   `);
 
-    printWindow.document.close();
+  printWindow.document.close();
+};
 
-    // Give the logo and profile image time to load
-    setTimeout(() => {
-      printWindow.print();
-      printWindow.close();
-    }, 1500);
-  };
   // Print Account
 const printallAccounts = () => {
   // ---------------------------------------------------------

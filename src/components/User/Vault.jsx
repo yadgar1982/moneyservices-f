@@ -21,9 +21,18 @@ import {
   Tabs,
 } from "antd";
 const API_URL = import.meta.env.VITE_API_URL;
-const myBrand = JSON.parse(localStorage.getItem("branding"));
-const myLogo = `${import.meta.env.VITE_ENDPOINT}${myBrand?.data?.[0]?.logo || ""}`;
-const { TextArea } = Input;
+
+const myBrand = JSON.parse(localStorage.getItem("branding") || "{}");
+
+const brandData = myBrand?.data?.[0] || {};
+
+const logoPath = brandData.logoUrl || brandData.logo || "";
+
+const myLogo = logoPath.startsWith("http")
+  ? logoPath
+  : logoPath
+    ? `${API_URL?.replace(/\/$/, "")}/${logoPath.replace(/^\//, "")}`
+    : "";
 
 import { useSelector, useDispatch } from "react-redux";
 
@@ -329,13 +338,21 @@ const Vault = () => {
 
         <div class="header">
 
-          <div style="text-align:center;">
-            <div style="width:150px;height:105px;margin:0 auto;">
-              <img
-                src="${myLogo}"
-                style="width:150px;height:100px;object-fit:cover;"
-              />
-            </div>
+          ${
+            myLogo
+              ? `
+                <div style="text-align:center;">
+                  <div style="width:150px;height:105px;margin:0 auto;">
+                    <img
+                      src="${myLogo}"
+                      alt="Company Logo"
+                      style="width:150px;height:100px;object-fit:contain;"
+                    />
+                  </div>
+                </div>
+              `
+              : ""
+          }
           </div>
 
           <h2>${myBrand.data[0].companyName}</h2>
@@ -1502,7 +1519,6 @@ const Vault = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
-             
               <Button
                 type="primary"
                 size="middle"
@@ -1572,9 +1588,7 @@ const Vault = () => {
           <div className="mb-4 flex flex-col gap-3 px-4 md:flex-row md:items-center md:justify-between md:px-6">
             <div>
               <h2 className="text-lg font-bold text-slate-800">
-                {balanceView === "today"
-                  ? "Today's Balance"
-                  : "All Balance"}
+                {balanceView === "today" ? "Today's Balance" : "All Balance"}
               </h2>
               <p className="mt-1 text-sm text-slate-500">
                 Credit, debit, and net totals by currency

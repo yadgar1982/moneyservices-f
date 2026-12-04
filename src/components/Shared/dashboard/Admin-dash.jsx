@@ -2995,6 +2995,15 @@ setTimeout(() => {
       return;
     }
 
+
+const brandData = myBrand?.data?.[0] || {};
+
+const companyName = brandData.companyName || "Money Services";
+const companyAddress = brandData.address || "";
+const companyMobile = brandData.mobile || "";
+const companyEmail = brandData.email || "";
+const logoUrl = myLogo || "";
+
     const rows = currencyBalanceData
       .map(
         (item) => `

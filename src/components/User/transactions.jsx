@@ -2667,107 +2667,98 @@ const editFlag = editedRecord
     return filterData(source);
   };
 
-  // PRINT TRANSACTION HISTORY
-  const printTransactionHistory = () => {
-    const rows = getHistoryData();
 
-    if (!rows.length) {
-      message.warning("No transactions found to print.");
-      return;
-    }
+// PRINT TRANSACTION HISTORY
+const printTransactionHistory = () => {
+  const rows = getHistoryData();
 
-    const tabNames = {
-      1: "Transactions",
-      2: "Transfers",
-      3: "Exchanges",
-    };
+  if (!rows.length) {
+    message.warning("No transactions found to print.");
+    return;
+  }
 
-    const reportType = tabNames[activeHistoryTab] || "Transactions";
+  const tabNames = {
+    1: "Transactions",
+    2: "Transfers",
+    3: "Exchanges",
+  };
 
-    const companyName = myBrand?.companyName || "Money Services";
+  const reportType = tabNames[activeHistoryTab] || "Transactions";
 
-    const companyAddress = myBrand?.address || "";
+  // myBrand is already the FIRST branding record
+  const companyName = myBrand?.companyName || "Money Services";
+  const companyAddress = myBrand?.address || "";
+  const companyMobile = myBrand?.mobile || "";
+  const companyEmail = myBrand?.email || "";
 
-    const companyMobile = myBrand?.mobile || "";
+  // Reuse the existing logo URL from the component
+  const myLogo = logo || "";
 
-    const companyEmail = myBrand?.email || "";
 
-    const formatAmount = (value) =>
-      Number(value || 0).toLocaleString(undefined, {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      });
+  const formatAmount = (value) =>
+    Number(value || 0).toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
 
-    const rowsHTML = rows
-      .map((record, index) => {
-        const amount = Number(record.amount || 0);
+  const rowsHTML = rows
+    .map((record, index) => {
+      const amount = Number(record.amount || 0);
 
-        const credit =
-          record.transactionType === "credit" ? formatAmount(amount) : "";
+      const credit =
+        record.transactionType === "credit" ? formatAmount(amount) : "";
 
-        const debit =
-          record.transactionType === "debit" ? formatAmount(amount) : "";
+      const debit =
+        record.transactionType === "debit" ? formatAmount(amount) : "";
 
-        return `
-      <tr>
-        <td>${index + 1}</td>
+      return `
+        <tr>
+          <td>${index + 1}</td>
+          <td>${record.accountNo || "-"}</td>
+          <td>
+            ${
+              record.createdAt
+                ? dayjs(record.createdAt).format("DD-MM-YYYY")
+                : "-"
+            }
+          </td>
+          <td>${record.fullname || "-"}</td>
+          <td>${record.transactionId || "-"}</td>
+          <td>${record.transactionNo || "-"}</td>
+          <td>${record.details || "-"}</td>
+          <td>${record.exchangeRate || "-"}</td>
+          <td>${record.currency || "-"}</td>
+          <td class="amount credit">${credit}</td>
+          <td class="amount debit">${debit}</td>
+        </tr>
+      `;
+    })
+    .join("");
 
-        <td>${record.accountNo || "-"}</td>
+  const totalCredit = rows.reduce(
+    (sum, row) =>
+      row.transactionType === "credit"
+        ? sum + Number(row.amount || 0)
+        : sum,
+    0
+  );
 
-        <td>
-          ${
-            record.createdAt
-              ? dayjs(record.createdAt).format("DD-MM-YYYY")
-              : "-"
-          }
-        </td>
+  const totalDebit = rows.reduce(
+    (sum, row) =>
+      row.transactionType === "debit"
+        ? sum + Number(row.amount || 0)
+        : sum,
+    0
+  );
 
-        <td>${record.fullname || "-"}</td>
+  const printWindow = window.open("", "_blank", "width=1400,height=900");
 
-        <td>${record.transactionId || "-"}</td>
+  if (!printWindow) {
+    message.error("Please allow pop-ups to print the transaction history.");
+    return;
+  }
 
-        <td>${record.transactionNo || "-"}</td>
-
-        <td>${record.details || "-"}</td>
-
-        <td>${record.exchangeRate || "-"}</td>
-
-        <td>${record.currency || "-"}</td>
-
-        <!-- CREDIT -->
-        <td class="amount credit">
-          ${credit}
-        </td>
-
-        <!-- DEBIT -->
-        <td class="amount debit">
-          ${debit}
-        </td>
-      </tr>
-    `;
-      })
-      .join("");
-
-    const totalCredit = rows.reduce(
-      (sum, row) =>
-        row.transactionType === "credit" ? sum + Number(row.amount || 0) : sum,
-      0,
-    );
-
-    const totalDebit = rows.reduce(
-      (sum, row) =>
-        row.transactionType === "debit" ? sum + Number(row.amount || 0) : sum,
-      0,
-    );
-
-    const printWindow = window.open("", "_blank", "width=1400,height=900");
-
-    if (!printWindow) {
-      message.error("Please allow pop-ups to print the transaction history.");
-      return;
-    }
-
-    printWindow.document.write(`
+  printWindow.document.write(`
     <!DOCTYPE html>
     <html>
       <head>
@@ -2795,6 +2786,22 @@ const editFlag = editedRecord
             border-bottom: 2px solid #1e293b;
             padding-bottom: 18px;
             margin-bottom: 20px;
+          }
+
+          .logo-wrap {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 12px;
+          }
+
+          .logo-wrap img {
+            display: block;
+            max-width: 160px;
+            max-height: 90px;
+            width: auto;
+            height: auto;
+            object-fit: contain;
           }
 
           .company {
@@ -2854,31 +2861,6 @@ const editFlag = editedRecord
             font-weight: 600;
           }
 
-          .totals {
-            margin-top: 18px;
-            display: flex;
-            justify-content: flex-end;
-            gap: 25px;
-          }
-
-          .total-box {
-            border: 1px solid #cbd5e1;
-            padding: 10px 18px;
-            min-width: 150px;
-          }
-
-          .label {
-            font-size: 10px;
-            color: #64748b;
-          }
-
-          .value {
-            display: block;
-            margin-top: 4px;
-            font-size: 15px;
-            font-weight: bold;
-          }
-
           .footer {
             margin-top: 25px;
             padding-top: 10px;
@@ -2887,42 +2869,42 @@ const editFlag = editedRecord
             font-size: 10px;
             color: #94a3b8;
           }
-@media print {
-  body {
-    margin: 0 !important;
-    padding: 5mm !important;
-  }
 
-  @page {
-    margin: 5mm;
-  }
+          @media print {
+            @page {
+              margin: 5mm;
+            }
 
-  .container {
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
+            body {
+              margin: 0 !important;
+              padding: 5mm !important;
+            }
 
-  table {
-    width: 100% !important;
-    margin-top: 8px !important;
-  }
+            .container {
+              width: 100% !important;
+              max-width: 100% !important;
+              margin: 0 !important;
+              padding: 0 !important;
+            }
 
-  thead {
-    display: table-header-group;
-  }
+            table {
+              width: 100% !important;
+              margin-top: 8px !important;
+            }
 
-  tbody {
-    display: table-row-group;
-  }
+            thead {
+              display: table-header-group;
+            }
 
-  tr {
-    page-break-inside: avoid;
-    break-inside: avoid;
-  }
-}
-         
+            tbody {
+              display: table-row-group;
+            }
+
+            tr {
+              page-break-inside: avoid;
+              break-inside: avoid;
+            }
+          }
         </style>
       </head>
 
@@ -2930,12 +2912,26 @@ const editFlag = editedRecord
         <div class="container">
 
           <div class="header">
+
+            ${
+              myLogo
+                ? `
+                  <div class="logo-wrap">
+                    <img
+                      src="${myLogo}"
+                      alt="Company Logo"
+                    />
+                  </div>
+                `
+                : ""
+            }
+
             <div class="company">
               ${companyName}
             </div>
 
             <div class="contact">
-              ${companyAddress || ""}
+              ${companyAddress}
               ${companyMobile ? ` | ${companyMobile}` : ""}
               ${companyEmail ? ` | ${companyEmail}` : ""}
             </div>
@@ -2947,12 +2943,19 @@ const editFlag = editedRecord
             <div class="period">
               ${
                 fromDate || toDate
-                  ? `${fromDate ? dayjs(fromDate).format("DD-MM-YYYY") : "Beginning"}
-                     - 
-                     ${toDate ? dayjs(toDate).format("DD-MM-YYYY") : "Present"}`
+                  ? `${
+                      fromDate
+                        ? dayjs(fromDate).format("DD-MM-YYYY")
+                        : "Beginning"
+                    } - ${
+                      toDate
+                        ? dayjs(toDate).format("DD-MM-YYYY")
+                        : "Present"
+                    }`
                   : "All Dates"
               }
             </div>
+
           </div>
 
           <table>
@@ -2985,7 +2988,22 @@ const editFlag = editedRecord
         </div>
 
         <script>
-          window.onload = function () {
+          window.onload = async function () {
+            const images = Array.from(document.images);
+
+            await Promise.all(
+              images.map((img) => {
+                if (img.complete) {
+                  return Promise.resolve();
+                }
+
+                return new Promise((resolve) => {
+                  img.onload = resolve;
+                  img.onerror = resolve;
+                });
+              })
+            );
+
             window.focus();
             window.print();
           };
@@ -2995,8 +3013,9 @@ const editFlag = editedRecord
     </html>
   `);
 
-    printWindow.document.close();
-  };
+  printWindow.document.close();
+};
+
 
   // EXPORT TRANSACTION HISTORY TO EXCEL
   const exportTransactionHistoryToExcel = () => {
@@ -3124,30 +3143,6 @@ const editFlag = editedRecord
       workbook,
       `Transaction_History_${reportType}_${fileDate}.xlsx`,
     );
-  };
-
-  // color for currencies
-  const getCurrencyColor = (currency) => {
-    const colors = [
-      "#2563eb",
-      "#16a34a",
-      "#dc2626",
-      "#7c3aed",
-      "#ea580c",
-      "#0891b2",
-      "#db2777",
-      "#ca8a04",
-      "#4f46e5",
-      "#0f766e",
-    ];
-
-    let hash = 0;
-
-    for (let i = 0; i < currency.length; i++) {
-      hash = currency.charCodeAt(i) + ((hash << 5) - hash);
-    }
-
-    return colors[Math.abs(hash) % colors.length];
   };
 
   const columns = [

@@ -2,7 +2,6 @@ import dayjs from "dayjs";
 import * as XLSX from "xlsx";
 import "./home-dash.css";
 
-
 import ReactCountryFlag from "react-country-flag";
 import React, { useEffect, useState, useRef, useMemo } from "react";
 import AccountStatement from "../../Shared/Export/Statements/AccountStatement";
@@ -51,9 +50,7 @@ import {
   CartesianGrid,
 } from "recharts";
 const API_URL = import.meta.env.VITE_API_URL;
-const myBrand = JSON.parse(
-  localStorage.getItem("branding") || "{}"
-);
+const myBrand = JSON.parse(localStorage.getItem("branding") || "{}");
 const myLogo = myBrand?.data?.[0]?.logoUrl || "";
 import HomeLayout from "../Layouts/HomeLayout";
 import { fetchTransaction } from "../../../redux/slices/transactionSlice";
@@ -105,11 +102,9 @@ const Dashboard = () => {
     dispatch(fetchVaults());
   }, [dispatch]);
 
- const userInfo = JSON.parse(
-  localStorage.getItem("userInfo") || "{}"
-);
+  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
 
-const profileImage = userInfo?.profileUrl || null;
+  const profileImage = userInfo?.profileUrl || null;
 
   const myBranch = userInfo?.branch;
 
@@ -343,7 +338,6 @@ const profileImage = userInfo?.profileUrl || null;
           </span>
         ) : (
           <span className="!text-red-600 font-semibold">0.00</span>
-          
         ),
     },
 
@@ -357,7 +351,7 @@ const profileImage = userInfo?.profileUrl || null;
             {Number(record.amount).toLocaleString()}
           </span>
         ) : (
-           <span className="!text-green-600 font-semibold">0.00</span>
+          <span className="!text-green-600 font-semibold">0.00</span>
         ),
     },
 
@@ -1325,12 +1319,18 @@ const profileImage = userInfo?.profileUrl || null;
 
           <div class="header">
 
-            <div class="logo">
-              <img
-                src="${myLogo}"
-                alt="Company Logo"
-              />
-            </div>
+           ${
+             myLogo
+                          ? `
+              <div class="logo">
+                <img
+                  src="${myLogo}"
+                  alt="Company Logo"
+                />
+              </div>
+            `
+               : ""
+           }
 
             <div class="brand-name">
               ${companyName}
@@ -1340,64 +1340,14 @@ const profileImage = userInfo?.profileUrl || null;
               ${companyAddress}
               ${companyAddress && myBranch ? " • " : ""}
               ${myBranch || ""}
-            </div>
-
-            <div class="brand-info">
-              ${companyMobile}
-              ${companyMobile && companyEmail ? " • " : ""}
-              ${companyEmail}
-            </div>
-
-            <div class="statement-title">
-              TRANSACTION STATEMENT
+               ${companyMobile}
+              ${companyMobile && companyEmail ? " " : ""}  
+              ${" • " + companyEmail}
             </div>
 
           </div>
 
-          <!-- =========================
-               STATEMENT INFORMATION
-          ========================= -->
-
-          <div class="info-section">
-
-            <div class="info-card">
-
-              <div class="info-label">
-                Transaction Type
-              </div>
-
-              <div class="info-value">
-                ${activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}
-              </div>
-
-            </div>
-
-            <div class="info-card">
-
-              <div class="info-label">
-                Currency
-              </div>
-
-              <div class="info-value">
-                ${currency || "All Currencies"}
-              </div>
-
-            </div>
-
-            <div class="info-card date-range-card">
-
-              <div class="info-label">
-                Statement Period
-              </div>
-
-              <div class="info-value date-range-value">
-                ${statementPeriod}
-              </div>
-
-            </div>
-
-          </div>
-
+ 
           <!-- Currency statements -->
           ${currencySections}
 
@@ -1459,33 +1409,23 @@ const profileImage = userInfo?.profileUrl || null;
 
         // Statement information
         ["Transaction Type", activeTab],
-
         ["Currency", currencyName],
-
         ["Statement Period", statementPeriod],
 
         [],
 
         // Current currency position
         ["CURRENT CURRENCY POSITION"],
-
         ["Current Credit", currentCredit],
-
         ["Current Debit", currentDebit],
-
         ["Current Balance", currentBalance],
-
         [],
 
         // Filtered statement totals
         ["FILTERED STATEMENT TOTALS"],
-
         ["Filtered Debit", filteredDebit],
-
         ["Filtered Credit", filteredCredit],
-
         ["Filtered Balance", filteredBalance],
-
         [],
 
         // Transaction table header
@@ -1812,8 +1752,8 @@ const profileImage = userInfo?.profileUrl || null;
           }
 
           .logo-wrapper {
-            width: 78px;
-            height: 78px;
+            width: 90px;
+            height: 90px;
             margin: 0 auto 12px;
             display: flex;
             align-items: center;
@@ -2526,45 +2466,39 @@ const profileImage = userInfo?.profileUrl || null;
       statementBalance,
     };
 
-   setCustomerStatementModalOpen(false);
+    setCustomerStatementModalOpen(false);
 
-// Open the print window immediately, while still inside the button click.
-const printWindow = window.open(
-  "",
-  "_blank",
-  "width=1200,height=800"
-);
+    // Open the print window immediately, while still inside the button click.
+    const printWindow = window.open("", "_blank", "width=1200,height=800");
 
-if (!printWindow) {
-  message.error("Please allow pop-ups to print the statement.");
-  return;
-}
+    if (!printWindow) {
+      message.error("Please allow pop-ups to print the statement.");
+      return;
+    }
 
-setCustomerStatementData(preparedCustomerStatement);
+    setCustomerStatementData(preparedCustomerStatement);
 
-setTimeout(() => {
-  const statementElement = document.getElementById(
-    "customer-statement-print"
-  );
+    setTimeout(() => {
+      const statementElement = document.getElementById(
+        "customer-statement-print",
+      );
 
-  if (!statementElement) {
-    printWindow.close();
-    message.error("Customer statement could not be loaded.");
-    return;
-  }
+      if (!statementElement) {
+        printWindow.close();
+        message.error("Customer statement could not be loaded.");
+        return;
+      }
 
-  // Copy the application's CSS into the new window.
-  const styles = Array.from(
-    document.head.querySelectorAll(
-      'link[rel="stylesheet"], style'
-    )
-  )
-    .map((element) => element.outerHTML)
-    .join("\n");
+      // Copy the application's CSS into the new window.
+      const styles = Array.from(
+        document.head.querySelectorAll('link[rel="stylesheet"], style'),
+      )
+        .map((element) => element.outerHTML)
+        .join("\n");
 
-  printWindow.document.open();
+      printWindow.document.open();
 
-  printWindow.document.write(`
+      printWindow.document.write(`
     <!DOCTYPE html>
     <html>
       <head>
@@ -2608,15 +2542,14 @@ setTimeout(() => {
     </html>
   `);
 
-  printWindow.document.close();
+      printWindow.document.close();
 
-  // Wait for the copied styles and images before printing.
-  setTimeout(() => {
-    printWindow.focus();
-    printWindow.print();
-  }, 1000);
-
-}, 500);
+      // Wait for the copied styles and images before printing.
+      setTimeout(() => {
+        printWindow.focus();
+        printWindow.print();
+      }, 1000);
+    }, 500);
   };
 
   // export customer statement to excel
@@ -3982,122 +3915,123 @@ setTimeout(() => {
 
   // greetings
 
-const getGreeting = () => {
-  const hour = new Date().getHours();
+  const getGreeting = () => {
+    const hour = new Date().getHours();
 
-  // GOOD MORNING: 5 AM - 12 PM
-  if (hour >= 5 && hour < 12) {
-    return {
-      text: "Good Morning",
-      message: "A fresh start, a new opportunity. Make today amazing!",
+    // GOOD MORNING: 5 AM - 12 PM
+    if (hour >= 5 && hour < 12) {
+      return {
+        text: "Good Morning",
+        message: "A fresh start, a new opportunity. Make today amazing!",
 
-      icon: (
-        <div className="relative flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-amber-100 via-orange-100 to-white shadow-[0_8px_0_#e8bd75,0_12px_20px_rgba(217,119,6,0.2),inset_0_2px_5px_white]">
-          {/* Sun rays */}
-          <div className="absolute h-16 w-16 rounded-full bg-[repeating-conic-gradient(from_0deg,#fbbf24_0deg_5deg,transparent_5deg_30deg)] opacity-70 [mask-image:radial-gradient(circle,transparent_0_55%,black_58%)]" />
+        icon: (
+          <div className="relative flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-amber-100 via-orange-100 to-white shadow-[0_8px_0_#e8bd75,0_12px_20px_rgba(217,119,6,0.2),inset_0_2px_5px_white]">
+            {/* Sun rays */}
+            <div className="absolute h-16 w-16 rounded-full bg-[repeating-conic-gradient(from_0deg,#fbbf24_0deg_5deg,transparent_5deg_30deg)] opacity-70 [mask-image:radial-gradient(circle,transparent_0_55%,black_58%)]" />
 
-          {/* 3D Sun */}
-          <div className="absolute top-4 h-11 w-11 rounded-full bg-gradient-to-br from-yellow-100 via-amber-400 to-orange-500 shadow-[0_5px_0_#c87913,0_8px_12px_rgba(217,119,6,0.35),inset_3px_3px_6px_rgba(255,255,255,0.9)]" />
+            {/* 3D Sun */}
+            <div className="absolute top-4 h-11 w-11 rounded-full bg-gradient-to-br from-yellow-100 via-amber-400 to-orange-500 shadow-[0_5px_0_#c87913,0_8px_12px_rgba(217,119,6,0.35),inset_3px_3px_6px_rgba(255,255,255,0.9)]" />
 
-          {/* Sun highlight */}
-          <div className="absolute left-8 top-6 h-3 w-5 rotate-[-35deg] rounded-full bg-white/70 blur-[2px]" />
+            {/* Sun highlight */}
+            <div className="absolute left-8 top-6 h-3 w-5 rotate-[-35deg] rounded-full bg-white/70 blur-[2px]" />
 
-          {/* Clouds */}
-          <div className="absolute bottom-4 left-2 z-10 h-3 w-10 rounded-full bg-gradient-to-b from-white to-slate-200 shadow-[0_3px_0_#cbd5e1,0_5px_6px_rgba(0,0,0,0.12)] before:absolute before:-top-2 before:left-2 before:h-5 before:w-5 before:rounded-full before:bg-white after:absolute after:-top-1 after:right-2 after:h-4 after:w-4 after:rounded-full after:bg-slate-100" />
+            {/* Clouds */}
+            <div className="absolute bottom-4 left-2 z-10 h-3 w-10 rounded-full bg-gradient-to-b from-white to-slate-200 shadow-[0_3px_0_#cbd5e1,0_5px_6px_rgba(0,0,0,0.12)] before:absolute before:-top-2 before:left-2 before:h-5 before:w-5 before:rounded-full before:bg-white after:absolute after:-top-1 after:right-2 after:h-4 after:w-4 after:rounded-full after:bg-slate-100" />
 
-          <div className="absolute bottom-3 right-1 z-10 h-3 w-9 rounded-full bg-gradient-to-b from-white to-slate-200 shadow-[0_3px_0_#cbd5e1] before:absolute before:-top-2 before:left-2 before:h-4 before:w-4 before:rounded-full before:bg-white" />
-        </div>
-      ),
-
-      style: "from-amber-50 via-orange-50 to-white",
-      iconBg: "bg-amber-100",
-      textColor: "text-amber-700",
-    };
-  }
-
-  // GOOD AFTERNOON: 12 PM - 5 PM
-  if (hour >= 12 && hour < 17) {
-    return {
-      text: "Good Afternoon",
-      message: "Keep the momentum going. You're doing great!",
-
-      icon: (
-        <div className="relative flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-yellow-100 via-amber-100 to-white shadow-[0_8px_0_#e5b943,0_12px_20px_rgba(202,138,4,0.2),inset_0_2px_5px_white]">
-          {/* Rays */}
-          <div className="absolute h-[68px] w-[68px] rounded-full bg-[repeating-conic-gradient(from_0deg,#facc15_0deg_6deg,transparent_6deg_30deg)] [mask-image:radial-gradient(circle,transparent_0_55%,black_58%)]" />
-
-          {/* 3D Sun */}
-          <div className="relative h-12 w-12 rounded-full bg-gradient-to-br from-yellow-100 via-yellow-400 to-amber-600 shadow-[0_6px_0_#c47b08,0_9px_14px_rgba(202,138,4,0.35),inset_3px_3px_7px_rgba(255,255,255,0.9)]">
-            <div className="absolute left-2 top-2 h-3 w-5 -rotate-45 rounded-full bg-white/75 blur-[2px]" />
-            <div className="absolute bottom-2 right-2 h-3 w-3 rounded-full bg-amber-700/10 blur-sm" />
+            <div className="absolute bottom-3 right-1 z-10 h-3 w-9 rounded-full bg-gradient-to-b from-white to-slate-200 shadow-[0_3px_0_#cbd5e1] before:absolute before:-top-2 before:left-2 before:h-4 before:w-4 before:rounded-full before:bg-white" />
           </div>
-        </div>
-      ),
+        ),
 
-      style: "from-yellow-50 via-amber-50 to-white",
-      iconBg: "bg-yellow-100",
-      textColor: "text-amber-700",
-    };
-  }
+        style: "from-amber-50 via-orange-50 to-white",
+        iconBg: "bg-amber-100",
+        textColor: "text-amber-700",
+      };
+    }
 
-  // GOOD EVENING: 5 PM - 9 PM
-  if (hour >= 17 && hour < 21) {
+    // GOOD AFTERNOON: 12 PM - 5 PM
+    if (hour >= 12 && hour < 17) {
+      return {
+        text: "Good Afternoon",
+        message: "Keep the momentum going. You're doing great!",
+
+        icon: (
+          <div className="relative flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-yellow-100 via-amber-100 to-white shadow-[0_8px_0_#e5b943,0_12px_20px_rgba(202,138,4,0.2),inset_0_2px_5px_white]">
+            {/* Rays */}
+            <div className="absolute h-[68px] w-[68px] rounded-full bg-[repeating-conic-gradient(from_0deg,#facc15_0deg_6deg,transparent_6deg_30deg)] [mask-image:radial-gradient(circle,transparent_0_55%,black_58%)]" />
+
+            {/* 3D Sun */}
+            <div className="relative h-12 w-12 rounded-full bg-gradient-to-br from-yellow-100 via-yellow-400 to-amber-600 shadow-[0_6px_0_#c47b08,0_9px_14px_rgba(202,138,4,0.35),inset_3px_3px_7px_rgba(255,255,255,0.9)]">
+              <div className="absolute left-2 top-2 h-3 w-5 -rotate-45 rounded-full bg-white/75 blur-[2px]" />
+              <div className="absolute bottom-2 right-2 h-3 w-3 rounded-full bg-amber-700/10 blur-sm" />
+            </div>
+          </div>
+        ),
+
+        style: "from-yellow-50 via-amber-50 to-white",
+        iconBg: "bg-yellow-100",
+        textColor: "text-amber-700",
+      };
+    }
+
+    // GOOD EVENING: 5 PM - 9 PM
+    if (hour >= 17 && hour < 21) {
+      return {
+        text: "Good Evening",
+        message:
+          "Take a moment to appreciate everything you've achieved today.",
+
+        icon: (
+          <div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-orange-100 via-rose-100 to-white shadow-[0_8px_0_#e7a18e,0_12px_20px_rgba(234,88,12,0.2),inset_0_2px_5px_white]">
+            {/* Sunset rays */}
+            <div className="absolute top-1 h-16 w-16 rounded-full bg-[repeating-conic-gradient(from_0deg,#fb923c_0deg_5deg,transparent_5deg_30deg)] opacity-70 [mask-image:radial-gradient(circle,transparent_0_55%,black_58%)]" />
+
+            {/* 3D Sunset */}
+            <div className="absolute top-3 h-12 w-12 rounded-full bg-gradient-to-br from-yellow-100 via-orange-400 to-rose-600 shadow-[0_5px_0_#c65b3b,0_8px_12px_rgba(234,88,12,0.3),inset_3px_3px_6px_rgba(255,255,255,0.8)]" />
+
+            {/* Sun reflection */}
+            <div className="absolute left-8 top-5 h-3 w-5 -rotate-45 rounded-full bg-white/60 blur-[2px]" />
+
+            {/* Horizon */}
+            <div className="absolute bottom-4 z-10 h-1.5 w-14 rounded-full bg-gradient-to-r from-orange-300 via-rose-400 to-orange-300 shadow-[0_3px_5px_rgba(190,75,50,0.3)]" />
+
+            {/* Clouds */}
+            <div className="absolute bottom-3 left-1 z-20 h-3 w-9 rounded-full bg-gradient-to-b from-white to-rose-100 shadow-[0_3px_0_#e6a69b] before:absolute before:-top-2 before:left-2 before:h-4 before:w-4 before:rounded-full before:bg-white" />
+
+            <div className="absolute bottom-2 right-0 z-20 h-3 w-9 rounded-full bg-gradient-to-b from-white to-rose-100 shadow-[0_3px_0_#e6a69b] before:absolute before:-top-2 before:left-2 before:h-4 before:w-4 before:rounded-full before:bg-white" />
+          </div>
+        ),
+
+        style: "from-orange-50 via-rose-50 to-white",
+        iconBg: "bg-orange-100",
+        textColor: "text-orange-700",
+      };
+    }
+
+    // GOOD NIGHT: 9 PM - 5 AM
     return {
-      text: "Good Evening",
-      message: "Take a moment to appreciate everything you've achieved today.",
+      text: "Good Night",
+      message: "The day is done. Take time to relax and recharge.",
 
       icon: (
-        <div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-orange-100 via-rose-100 to-white shadow-[0_8px_0_#e7a18e,0_12px_20px_rgba(234,88,12,0.2),inset_0_2px_5px_white]">
-          {/* Sunset rays */}
-          <div className="absolute top-1 h-16 w-16 rounded-full bg-[repeating-conic-gradient(from_0deg,#fb923c_0deg_5deg,transparent_5deg_30deg)] opacity-70 [mask-image:radial-gradient(circle,transparent_0_55%,black_58%)]" />
+        <div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-100 via-violet-100 to-white shadow-[0_8px_0_#a5a1d6,0_12px_20px_rgba(79,70,229,0.2),inset_0_2px_5px_white]">
+          {/* Moon */}
+          <div className="relative h-12 w-12 rounded-full bg-gradient-to-br from-yellow-50 via-amber-200 to-amber-400 shadow-[0_5px_0_#c18a29,0_8px_12px_rgba(217,119,6,0.25),inset_3px_3px_6px_white]">
+            {/* Crescent shadow */}
+            <div className="absolute -right-1 -top-1 h-10 w-10 rounded-full bg-gradient-to-br from-indigo-100 to-violet-100" />
+          </div>
 
-          {/* 3D Sunset */}
-          <div className="absolute top-3 h-12 w-12 rounded-full bg-gradient-to-br from-yellow-100 via-orange-400 to-rose-600 shadow-[0_5px_0_#c65b3b,0_8px_12px_rgba(234,88,12,0.3),inset_3px_3px_6px_rgba(255,255,255,0.8)]" />
-
-          {/* Sun reflection */}
-          <div className="absolute left-8 top-5 h-3 w-5 -rotate-45 rounded-full bg-white/60 blur-[2px]" />
-
-          {/* Horizon */}
-          <div className="absolute bottom-4 z-10 h-1.5 w-14 rounded-full bg-gradient-to-r from-orange-300 via-rose-400 to-orange-300 shadow-[0_3px_5px_rgba(190,75,50,0.3)]" />
-
-          {/* Clouds */}
-          <div className="absolute bottom-3 left-1 z-20 h-3 w-9 rounded-full bg-gradient-to-b from-white to-rose-100 shadow-[0_3px_0_#e6a69b] before:absolute before:-top-2 before:left-2 before:h-4 before:w-4 before:rounded-full before:bg-white" />
-
-          <div className="absolute bottom-2 right-0 z-20 h-3 w-9 rounded-full bg-gradient-to-b from-white to-rose-100 shadow-[0_3px_0_#e6a69b] before:absolute before:-top-2 before:left-2 before:h-4 before:w-4 before:rounded-full before:bg-white" />
+          {/* Stars */}
+          <div className="absolute right-4 top-3 h-2 w-2 rotate-45 rounded-sm bg-amber-400 shadow-[0_0_8px_#fbbf24]" />
+          <div className="absolute bottom-4 left-4 h-1.5 w-1.5 rotate-45 rounded-sm bg-violet-400" />
+          <div className="absolute right-5 bottom-5 h-1 w-1 rounded-full bg-indigo-400" />
         </div>
       ),
 
-      style: "from-orange-50 via-rose-50 to-white",
-      iconBg: "bg-orange-100",
-      textColor: "text-orange-700",
+      style: "from-indigo-50 via-violet-50 to-white",
+      iconBg: "bg-indigo-100",
+      textColor: "text-indigo-700",
     };
-  }
-
-  // GOOD NIGHT: 9 PM - 5 AM
-  return {
-    text: "Good Night",
-    message: "The day is done. Take time to relax and recharge.",
-
-    icon: (
-      <div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-100 via-violet-100 to-white shadow-[0_8px_0_#a5a1d6,0_12px_20px_rgba(79,70,229,0.2),inset_0_2px_5px_white]">
-        {/* Moon */}
-        <div className="relative h-12 w-12 rounded-full bg-gradient-to-br from-yellow-50 via-amber-200 to-amber-400 shadow-[0_5px_0_#c18a29,0_8px_12px_rgba(217,119,6,0.25),inset_3px_3px_6px_white]">
-          {/* Crescent shadow */}
-          <div className="absolute -right-1 -top-1 h-10 w-10 rounded-full bg-gradient-to-br from-indigo-100 to-violet-100" />
-        </div>
-
-        {/* Stars */}
-        <div className="absolute right-4 top-3 h-2 w-2 rotate-45 rounded-sm bg-amber-400 shadow-[0_0_8px_#fbbf24]" />
-        <div className="absolute bottom-4 left-4 h-1.5 w-1.5 rotate-45 rounded-sm bg-violet-400" />
-        <div className="absolute right-5 bottom-5 h-1 w-1 rounded-full bg-indigo-400" />
-      </div>
-    ),
-
-    style: "from-indigo-50 via-violet-50 to-white",
-    iconBg: "bg-indigo-100",
-    textColor: "text-indigo-700",
   };
-};
 
   const greeting = getGreeting();
 
@@ -4241,235 +4175,231 @@ const getGreeting = () => {
           </h1>
           <hr className="!mb-5 !border-slate-300" />
 
-          
-<div className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-4">
-  {balanceCards.map((item) => (
-    <div
-      key={item.currency}
-      className="group relative pt-5 transition-all duration-500 hover:-translate-y-2"
-    >
-      {/* Folder tab */}
-      <div className="absolute left-5 top-1 z-10 h-7 w-28 rounded-t-xl border border-emerald-300/80 bg-gradient-to-b from-emerald-200 to-emerald-100 shadow-[0_-3px_6px_rgba(6,78,59,0.10)]" />
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-4">
+            {balanceCards.map((item) => (
+              <div
+                key={item.currency}
+                className="group relative pt-5 transition-all duration-500 hover:-translate-y-2"
+              >
+                {/* Folder tab */}
+                <div className="absolute left-5 top-1 z-10 h-7 w-28 rounded-t-xl border border-emerald-300/80 bg-gradient-to-b from-emerald-200 to-emerald-100 shadow-[0_-3px_6px_rgba(6,78,59,0.10)]" />
 
-      {/* Folder body */}
-      <div
-        className="relative overflow-hidden rounded-2xl rounded-tl-none border border-emerald-200/80
+                {/* Folder body */}
+                <div
+                  className="relative overflow-hidden rounded-2xl rounded-tl-none border border-emerald-200/80
         bg-gradient-to-br from-emerald-100 via-teal-50 to-white
         shadow-[0_8px_0_#a7d5c5,0_14px_25px_rgba(6,78,59,0.13)]
         transition-all duration-500
         group-hover:shadow-[0_10px_0_#91c9b5,0_24px_40px_rgba(6,78,59,0.22)]"
-      >
-        {/* Background glow */}
-        <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-amber-300/20 blur-3xl transition-all duration-500 group-hover:bg-amber-300/30" />
+                >
+                  {/* Background glow */}
+                  <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-amber-300/20 blur-3xl transition-all duration-500 group-hover:bg-amber-300/30" />
 
-        {/* Folder shine */}
-        <div className="absolute left-0 top-0 h-1 w-full bg-gradient-to-r from-white via-emerald-300 to-transparent" />
+                  {/* Folder shine */}
+                  <div className="absolute left-0 top-0 h-1 w-full bg-gradient-to-r from-white via-emerald-300 to-transparent" />
 
-        <div className="relative z-10 p-5">
-          {/* Header */}
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700/70">
-                Account Overview
-              </p>
+                  <div className="relative z-10 p-5">
+                    {/* Header */}
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700/70">
+                          Account Overview
+                        </p>
 
-              <h3 className="mt-1 text-xl font-extrabold tracking-tight text-emerald-950">
-                {item.currency}
-              </h3>
+                        <h3 className="mt-1 text-xl font-extrabold tracking-tight text-emerald-950">
+                          {item.currency}
+                        </h3>
 
-              <p className="mt-1 text-xs font-medium text-emerald-800/60">
-                Available Balance
-              </p>
-            </div>
+                        <p className="mt-1 text-xs font-medium text-emerald-800/60">
+                          Available Balance
+                        </p>
+                      </div>
 
-            {/* Raised flag holder */}
-            <div
-              className="flex h-14 w-14 items-center justify-center rounded-2xl
+                      {/* Raised flag holder */}
+                      <div
+                        className="flex h-14 w-14 items-center justify-center rounded-2xl
               border border-white bg-gradient-to-br from-white to-emerald-100
               shadow-[4px_5px_10px_rgba(6,78,59,0.13),inset_1px_1px_3px_white]
               transition-transform duration-500 group-hover:rotate-6 group-hover:scale-105"
-            >
-              <ReactCountryFlag
-                countryCode={item.country?.toUpperCase()}
-                svg
-                style={{
-                  width: "32px",
-                  height: "32px",
-                  borderRadius: "5px",
-                }}
-              />
-            </div>
-          </div>
+                      >
+                        <ReactCountryFlag
+                          countryCode={item.country?.toUpperCase()}
+                          svg
+                          style={{
+                            width: "32px",
+                            height: "32px",
+                            borderRadius: "5px",
+                          }}
+                        />
+                      </div>
+                    </div>
 
-          {/* Balance panel */}
-          <div
-            className="mt-6 rounded-xl border border-white/90 bg-white/75 p-4
+                    {/* Balance panel */}
+                    <div
+                      className="mt-6 rounded-xl border border-white/90 bg-white/75 p-4
             shadow-[inset_0_2px_5px_rgba(255,255,255,0.9),0_5px_12px_rgba(6,78,59,0.07)]
             backdrop-blur-md"
-          >
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-emerald-700/50">
-              Current Account Balance
-            </p>
+                    >
+                      <p className="text-[10px] font-semibold uppercase tracking-widest text-emerald-700/50">
+                        Current Account Balance
+                      </p>
 
-            <h2
-              className={`mt-2 break-all text-2xl font-extrabold tracking-tight ${
-                Number(item.amount) < 0
-                  ? "text-rose-500"
-                  : "text-emerald-950"
-              }`}
-            >
-              {Number(item.amount || 0).toLocaleString("en-US", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}
-            </h2>
+                      <h2
+                        className={`mt-2 break-all text-2xl font-extrabold tracking-tight ${
+                          Number(item.amount) < 0
+                            ? "text-rose-500"
+                            : "text-emerald-950"
+                        }`}
+                      >
+                        {Number(item.amount || 0).toLocaleString("en-US", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
+                      </h2>
+                    </div>
+
+                    {/* Footer */}
+                    <div className="mt-5 flex items-center justify-between">
+                      <span className="text-xs font-medium text-emerald-800/60">
+                        Updated just now
+                      </span>
+
+                      <span className="flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[10px] font-bold text-amber-700 shadow-sm">
+                        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                        Active
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Gold bottom accent */}
+                  <div className="h-1.5 w-full bg-gradient-to-r from-amber-300 via-yellow-500 to-amber-200" />
+                </div>
+
+                {/* 3D bottom shadow */}
+                <div className="absolute -bottom-2 left-3 right-3 -z-10 h-5 rounded-b-2xl bg-emerald-200/60 blur-[2px]" />
+              </div>
+            ))}
           </div>
-
-          {/* Footer */}
-          <div className="mt-5 flex items-center justify-between">
-            <span className="text-xs font-medium text-emerald-800/60">
-              Updated just now
-            </span>
-
-            <span className="flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[10px] font-bold text-amber-700 shadow-sm">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-              Active
-            </span>
-          </div>
-        </div>
-
-        {/* Gold bottom accent */}
-        <div className="h-1.5 w-full bg-gradient-to-r from-amber-300 via-yellow-500 to-amber-200" />
-      </div>
-
-      {/* 3D bottom shadow */}
-      <div className="absolute -bottom-2 left-3 right-3 -z-10 h-5 rounded-b-2xl bg-emerald-200/60 blur-[2px]" />
-    </div>
-  ))}
-</div>
-
 
           <h1 className="!text-2xl !font-bold !text-slate-800 mb-3 mt-6">
             Vault Available Balance
           </h1>
           <hr className="!mb-5 !border-slate-300" />
-       
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-4">
-          {vaultBalanceCards.map((item) => (
-            <div
-              key={item.currency}
-              className="group relative pt-5 transition-all duration-500 hover:-translate-y-2"
-            >
-              {/* Folder tab */}
-              <div className="absolute left-5 top-1 z-10 h-7 w-28 rounded-t-xl border border-blue-200 bg-gradient-to-b from-blue-200 to-blue-100 shadow-[0_-3px_5px_rgba(30,64,175,0.08)]" />
 
-              {/* Folder body */}
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-4">
+            {vaultBalanceCards.map((item) => (
               <div
-                className="relative overflow-hidden rounded-2xl rounded-tl-none border border-blue-200/80
+                key={item.currency}
+                className="group relative pt-5 transition-all duration-500 hover:-translate-y-2"
+              >
+                {/* Folder tab */}
+                <div className="absolute left-5 top-1 z-10 h-7 w-28 rounded-t-xl border border-blue-200 bg-gradient-to-b from-blue-200 to-blue-100 shadow-[0_-3px_5px_rgba(30,64,175,0.08)]" />
+
+                {/* Folder body */}
+                <div
+                  className="relative overflow-hidden rounded-2xl rounded-tl-none border border-blue-200/80
                 bg-gradient-to-br from-blue-100 via-blue-50 to-white
                 shadow-[0_8px_0_#cbdcf5,0_14px_25px_rgba(30,64,175,0.13)]
                 transition-all duration-500
                 group-hover:shadow-[0_10px_0_#b8cff0,0_24px_40px_rgba(30,64,175,0.22)]"
-              >
-                {/* Glossy background */}
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/80 via-transparent to-blue-200/30" />
+                >
+                  {/* Glossy background */}
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/80 via-transparent to-blue-200/30" />
 
-                {/* Decorative glow */}
-                <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-blue-400/20 blur-3xl transition-all duration-500 group-hover:bg-blue-400/30" />
+                  {/* Decorative glow */}
+                  <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-blue-400/20 blur-3xl transition-all duration-500 group-hover:bg-blue-400/30" />
 
-                {/* Folder shine */}
-                <div className="absolute left-0 top-0 h-1 w-full bg-gradient-to-r from-white via-blue-300 to-transparent" />
+                  {/* Folder shine */}
+                  <div className="absolute left-0 top-0 h-1 w-full bg-gradient-to-r from-white via-blue-300 to-transparent" />
 
-                <div className="relative z-10 p-5">
+                  <div className="relative z-10 p-5">
+                    {/* Header */}
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-500">
+                          Secure Storage
+                        </p>
 
-                  {/* Header */}
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-500">
-                        Secure Storage
-                      </p>
+                        <h3 className="mt-1 text-xl font-extrabold tracking-tight text-slate-800">
+                          {item.currency}
+                        </h3>
 
-                      <h3 className="mt-1 text-xl font-extrabold tracking-tight text-slate-800">
-                        {item.currency}
-                      </h3>
+                        <p className="mt-1 text-xs font-medium text-slate-500">
+                          Vault Balance
+                        </p>
+                      </div>
 
-                      <p className="mt-1 text-xs font-medium text-slate-500">
-                        Vault Balance
-                      </p>
-                    </div>
-
-                    {/* Raised flag holder */}
-                    <div
-                      className="flex h-14 w-14 items-center justify-center rounded-2xl
+                      {/* Raised flag holder */}
+                      <div
+                        className="flex h-14 w-14 items-center justify-center rounded-2xl
                       border border-white bg-gradient-to-br from-white to-blue-100
                       shadow-[4px_5px_10px_rgba(30,64,175,0.15),inset_1px_1px_3px_white]
                       transition-transform duration-500 group-hover:rotate-6 group-hover:scale-105"
-                    >
-                      <ReactCountryFlag
-                        countryCode={item.country?.toUpperCase()}
-                        svg
-                        style={{
-                          width: "32px",
-                          height: "32px",
-                          borderRadius: "5px",
-                        }}
-                      />
+                      >
+                        <ReactCountryFlag
+                          countryCode={item.country?.toUpperCase()}
+                          svg
+                          style={{
+                            width: "32px",
+                            height: "32px",
+                            borderRadius: "5px",
+                          }}
+                        />
+                      </div>
                     </div>
-                  </div>
 
-                  {/* Balance panel */}
-                  <div
-                    className="mt-6 rounded-xl border border-white/90 bg-white/70 p-4
+                    {/* Balance panel */}
+                    <div
+                      className="mt-6 rounded-xl border border-white/90 bg-white/70 p-4
                     shadow-[inset_0_2px_5px_rgba(255,255,255,0.9),0_5px_12px_rgba(30,64,175,0.07)]
                     backdrop-blur-md"
-                  >
-                    <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
-                      Available Balance
-                    </p>
-
-                    <h2
-                      className={`mt-2 break-all text-2xl font-extrabold tracking-tight ${
-                        Number(item.amount) < 0
-                          ? "text-rose-500"
-                          : "text-slate-800"
-                      }`}
                     >
-                      {Number(item.amount || 0).toLocaleString("en-US", {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
-                    </h2>
-                  </div>
+                      <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+                        Available Balance
+                      </p>
 
-                  {/* Footer */}
-                  <div className="mt-5 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="relative flex h-2.5 w-2.5">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-50" />
-                        <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
-                      </span>
-
-                      <span className="text-xs font-semibold text-slate-600">
-                        Active Vault
-                      </span>
+                      <h2
+                        className={`mt-2 break-all text-2xl font-extrabold tracking-tight ${
+                          Number(item.amount) < 0
+                            ? "text-rose-500"
+                            : "text-slate-800"
+                        }`}
+                      >
+                        {Number(item.amount || 0).toLocaleString("en-US", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
+                      </h2>
                     </div>
 
-                    <span className="rounded-full border border-blue-100 bg-white/80 px-3 py-1 text-[10px] font-semibold text-blue-500 shadow-sm">
-                      {item.currency}
-                    </span>
+                    {/* Footer */}
+                    <div className="mt-5 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="relative flex h-2.5 w-2.5">
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-50" />
+                          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                        </span>
+
+                        <span className="text-xs font-semibold text-slate-600">
+                          Active Vault
+                        </span>
+                      </div>
+
+                      <span className="rounded-full border border-blue-100 bg-white/80 px-3 py-1 text-[10px] font-semibold text-blue-500 shadow-sm">
+                        {item.currency}
+                      </span>
+                    </div>
                   </div>
+
+                  {/* Bottom folder edge */}
+                  <div className="h-1.5 w-full bg-gradient-to-r from-blue-400 via-cyan-400 to-indigo-500" />
                 </div>
 
-                {/* Bottom folder edge */}
-                <div className="h-1.5 w-full bg-gradient-to-r from-blue-400 via-cyan-400 to-indigo-500" />
+                {/* 3D bottom shadow layer */}
+                <div className="absolute -bottom-2 left-3 right-3 -z-10 h-5 rounded-b-2xl bg-blue-200/60 blur-[2px]" />
               </div>
-
-              {/* 3D bottom shadow layer */}
-              <div className="absolute -bottom-2 left-3 right-3 -z-10 h-5 rounded-b-2xl bg-blue-200/60 blur-[2px]" />
-            </div>
-          ))}
-        </div>
-
+            ))}
+          </div>
 
           {/* REPORTS */}
 
@@ -4741,246 +4671,239 @@ const getGreeting = () => {
             </div>
           </div>
 
-
           {/* RECENT TRANSACTIONS */}
 
-          
-<div className="!mt-8 !w-full !min-w-0 !overflow-hidden !rounded-[24px] !border !border-slate-200/80 !bg-white !shadow-[0_12px_35px_rgba(15,23,42,0.07)]">
+          <div className="!mt-8 !w-full !min-w-0 !overflow-hidden !rounded-[24px] !border !border-slate-200/80 !bg-white !shadow-[0_12px_35px_rgba(15,23,42,0.07)]">
+            {/* ================= HEADER ================= */}
+            <div className="!relative !overflow-hidden !border-b !border-slate-100 !bg-gradient-to-r !from-slate-50 !via-white !to-blue-50 !px-5 !py-6 sm:!px-8 sm:!py-7">
+              <div className="!absolute !-right-10 !-top-16 !h-48 !w-48 !rounded-full !bg-blue-200/30 !blur-3xl" />
 
-  {/* ================= HEADER ================= */}
-  <div className="!relative !overflow-hidden !border-b !border-slate-100 !bg-gradient-to-r !from-slate-50 !via-white !to-blue-50 !px-5 !py-6 sm:!px-8 sm:!py-7">
-    <div className="!absolute !-right-10 !-top-16 !h-48 !w-48 !rounded-full !bg-blue-200/30 !blur-3xl" />
+              <div className="!relative !z-10 !flex !items-center !gap-3">
+                <div className="!flex !h-12 !w-12 !shrink-0 !items-center !justify-center !rounded-2xl !border !border-blue-100 !bg-gradient-to-br !from-white !to-blue-100 !text-blue-600 !shadow-[0_5px_12px_rgba(37,99,235,0.13)]">
+                  <HistoryOutlined className="!text-2xl" />
+                </div>
 
-    <div className="!relative !z-10 !flex !items-center !gap-3">
-      <div className="!flex !h-12 !w-12 !shrink-0 !items-center !justify-center !rounded-2xl !border !border-blue-100 !bg-gradient-to-br !from-white !to-blue-100 !text-blue-600 !shadow-[0_5px_12px_rgba(37,99,235,0.13)]">
-        <HistoryOutlined className="!text-2xl" />
-      </div>
+                <div className="!min-w-0">
+                  <h2 className="!text-xl !font-extrabold !tracking-tight !text-slate-800 sm:!text-2xl">
+                    Transaction History
+                  </h2>
 
-      <div className="!min-w-0">
-        <h2 className="!text-xl !font-extrabold !tracking-tight !text-slate-800 sm:!text-2xl">
-          Transaction History
-        </h2>
+                  <p className="!mt-1 !text-xs !text-slate-500 sm:!text-sm">
+                    Search, filter and manage all customer transactions.
+                  </p>
+                </div>
+              </div>
+            </div>
 
-        <p className="!mt-1 !text-xs !text-slate-500 sm:!text-sm">
-          Search, filter and manage all customer transactions.
-        </p>
-      </div>
-    </div>
-  </div>
+            {/* ================= MAIN CONTENT ================= */}
+            <div className="!w-full !min-w-0 !p-4 sm:!p-6 lg:!p-8">
+              {/* ================= SEARCH & FILTERS ================= */}
+              <div className="!mb-7 !w-full !rounded-2xl !border !border-slate-200 !bg-gradient-to-br !from-slate-50 !to-white !p-4 !shadow-sm sm:!p-5">
+                {/* Section heading */}
+                <div className="!mb-4 !flex !items-center !gap-2">
+                  <div className="!flex !h-8 !w-8 !shrink-0 !items-center !justify-center !rounded-lg !bg-blue-100 !text-blue-600">
+                    <SearchOutlined />
+                  </div>
 
-  {/* ================= MAIN CONTENT ================= */}
-  <div className="!w-full !min-w-0 !p-4 sm:!p-6 lg:!p-8">
+                  <h3 className="!text-sm !font-bold !text-slate-700">
+                    Search & Filters
+                  </h3>
+                </div>
 
-    {/* ================= SEARCH & FILTERS ================= */}
-    <div className="!mb-7 !w-full !rounded-2xl !border !border-slate-200 !bg-gradient-to-br !from-slate-50 !to-white !p-4 !shadow-sm sm:!p-5">
+                {/* Responsive filter grid */}
+                <div className="!grid !grid-cols-1 !gap-3 sm:!grid-cols-2 xl:!grid-cols-4">
+                  {/* Search */}
+                  <div className="!min-w-0 sm:!col-span-2 xl:!col-span-1">
+                    <Input
+                      placeholder="Search customer, account or transaction..."
+                      prefix={<SearchOutlined className="!text-slate-400" />}
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      className="!h-12 !w-full !rounded-xl !border-slate-200 hover:!border-blue-400 focus:!border-blue-500"
+                    />
+                  </div>
 
-      {/* Section heading */}
-      <div className="!mb-4 !flex !items-center !gap-2">
-        <div className="!flex !h-8 !w-8 !shrink-0 !items-center !justify-center !rounded-lg !bg-blue-100 !text-blue-600">
-          <SearchOutlined />
-        </div>
+                  {/* From Date */}
+                  <div className="!min-w-0">
+                    <DatePicker
+                      placeholder="From Date"
+                      onChange={setFromDate}
+                      className="!h-12 !w-full !rounded-xl !border-slate-200 hover:!border-blue-400"
+                    />
+                  </div>
 
-        <h3 className="!text-sm !font-bold !text-slate-700">
-          Search & Filters
-        </h3>
-      </div>
+                  {/* To Date */}
+                  <div className="!min-w-0">
+                    <DatePicker
+                      placeholder="To Date"
+                      onChange={setToDate}
+                      className="!h-12 !w-full !rounded-xl !border-slate-200 hover:!border-blue-400"
+                    />
+                  </div>
 
-      {/* Responsive filter grid */}
-      <div className="!grid !grid-cols-1 !gap-3 sm:!grid-cols-2 xl:!grid-cols-4">
+                  {/* Currency */}
+                  <div className="!min-w-0">
+                    <Select
+                      placeholder="Select Currency"
+                      allowClear
+                      value={currency}
+                      onChange={setCurrency}
+                      className="!h-12 !w-full"
+                      options={(currencies || []).map((item) => ({
+                        label: item.currency,
+                        value: item.currency,
+                      }))}
+                    />
+                  </div>
+                </div>
 
-        {/* Search */}
-        <div className="!min-w-0 sm:!col-span-2 xl:!col-span-1">
-          <Input
-            placeholder="Search customer, account or transaction..."
-            prefix={<SearchOutlined className="!text-slate-400" />}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="!h-12 !w-full !rounded-xl !border-slate-200 hover:!border-blue-400 focus:!border-blue-500"
-          />
-        </div>
+                {/* Action buttons */}
+                <div className="!mt-5 !grid !grid-cols-1 !gap-3 !border-t !border-slate-200 !pt-5 sm:!grid-cols-2">
+                  {/* Print */}
+                  <Button
+                    type="primary"
+                    size="large"
+                    block
+                    onClick={() => {
+                      printTransactions();
+                      resetStatementForm();
+                    }}
+                    icon={<PrinterOutlined />}
+                    className="!h-12 !w-full !rounded-xl !border-0 !bg-gradient-to-r !from-blue-600 !to-indigo-600 !font-semibold !shadow-[0_5px_12px_rgba(37,99,235,0.2)] hover:!from-blue-700 hover:!to-indigo-700"
+                  >
+                    Print Statement
+                  </Button>
 
-        {/* From Date */}
-        <div className="!min-w-0">
-          <DatePicker
-            placeholder="From Date"
-            onChange={setFromDate}
-            className="!h-12 !w-full !rounded-xl !border-slate-200 hover:!border-blue-400"
-          />
-        </div>
+                  {/* Excel */}
+                  <Button
+                    size="large"
+                    block
+                    onClick={() => {
+                      exportTransactionsToExcel();
+                      resetStatementForm();
+                    }}
+                    icon={<FileExcelOutlined className="!text-emerald-600" />}
+                    className="!h-12 !w-full !rounded-xl !border !border-emerald-200 !bg-emerald-50 !font-semibold !text-emerald-700 hover:!border-emerald-400 hover:!bg-emerald-100"
+                  >
+                    Export to Excel
+                  </Button>
+                </div>
+              </div>
 
-        {/* To Date */}
-        <div className="!min-w-0">
-          <DatePicker
-            placeholder="To Date"
-            onChange={setToDate}
-            className="!h-12 !w-full !rounded-xl !border-slate-200 hover:!border-blue-400"
-          />
-        </div>
+              {/* ================= TABS ================= */}
+              <div className="!mb-6 !w-full !min-w-0 !overflow-hidden !rounded-2xl !border !border-slate-200 !bg-white !px-3 !pt-3 !shadow-sm">
+                <div className="!overflow-x-auto">
+                  <Tabs
+                    className="!mb-0"
+                    activeKey={activeTab}
+                    onChange={setActiveTab}
+                    items={[
+                      {
+                        key: "transaction",
+                        label: (
+                          <span className="!whitespace-nowrap !text-xs !font-semibold sm:!text-sm">
+                            Transactions (
+                            {
+                              transactions.filter(
+                                (t) => t.transaction === "transaction",
+                              ).length
+                            }
+                            )
+                          </span>
+                        ),
+                      },
+                      {
+                        key: "transfer",
+                        label: (
+                          <span className="!whitespace-nowrap !text-xs !font-semibold sm:!text-sm">
+                            Transfers (
+                            {
+                              transactions.filter(
+                                (t) => t.transaction === "transfer",
+                              ).length
+                            }
+                            )
+                          </span>
+                        ),
+                      },
+                      {
+                        key: "exchange",
+                        label: (
+                          <span className="!whitespace-nowrap !text-xs !font-semibold sm:!text-sm">
+                            Exchanges (
+                            {
+                              transactions.filter(
+                                (t) => t.transaction === "exchange",
+                              ).length
+                            }
+                            )
+                          </span>
+                        ),
+                      },
+                    ]}
+                  />
+                </div>
+              </div>
 
-        {/* Currency */}
-        <div className="!min-w-0">
-          <Select
-            placeholder="Select Currency"
-            allowClear
-            value={currency}
-            onChange={setCurrency}
-            className="!h-12 !w-full"
-            options={(currencies || []).map((item) => ({
-              label: item.currency,
-              value: item.currency,
-            }))}
-          />
-        </div>
-
-      </div>
-
-      {/* Action buttons */}
-      <div className="!mt-5 !grid !grid-cols-1 !gap-3 !border-t !border-slate-200 !pt-5 sm:!grid-cols-2">
-
-        {/* Print */}
-        <Button
-          type="primary"
-          size="large"
-          block
-          onClick={() => {
-            printTransactions();
-            resetStatementForm();
-          }}
-          icon={<PrinterOutlined />}
-          className="!h-12 !w-full !rounded-xl !border-0 !bg-gradient-to-r !from-blue-600 !to-indigo-600 !font-semibold !shadow-[0_5px_12px_rgba(37,99,235,0.2)] hover:!from-blue-700 hover:!to-indigo-700"
-        >
-          Print Statement
-        </Button>
-
-        {/* Excel */}
-        <Button
-          size="large"
-          block
-          onClick={() => {
-            exportTransactionsToExcel();
-            resetStatementForm();
-          }}
-          icon={<FileExcelOutlined className="!text-emerald-600" />}
-          className="!h-12 !w-full !rounded-xl !border !border-emerald-200 !bg-emerald-50 !font-semibold !text-emerald-700 hover:!border-emerald-400 hover:!bg-emerald-100"
-        >
-          Export to Excel
-        </Button>
-
-      </div>
-    </div>
-
-    {/* ================= TABS ================= */}
-    <div className="!mb-6 !w-full !min-w-0 !overflow-hidden !rounded-2xl !border !border-slate-200 !bg-white !px-3 !pt-3 !shadow-sm">
-
-      <div className="!overflow-x-auto">
-        <Tabs
-          className="!mb-0"
-          activeKey={activeTab}
-          onChange={setActiveTab}
-          items={[
-            {
-              key: "transaction",
-              label: (
-                <span className="!whitespace-nowrap !text-xs !font-semibold sm:!text-sm">
-                  Transactions (
-                  {transactions.filter(
-                    (t) => t.transaction === "transaction",
-                  ).length}
-                  )
-                </span>
-              ),
-            },
-            {
-              key: "transfer",
-              label: (
-                <span className="!whitespace-nowrap !text-xs !font-semibold sm:!text-sm">
-                  Transfers (
-                  {transactions.filter(
-                    (t) => t.transaction === "transfer",
-                  ).length}
-                  )
-                </span>
-              ),
-            },
-            {
-              key: "exchange",
-              label: (
-                <span className="!whitespace-nowrap !text-xs !font-semibold sm:!text-sm">
-                  Exchanges (
-                  {transactions.filter(
-                    (t) => t.transaction === "exchange",
-                  ).length}
-                  )
-                </span>
-              ),
-            },
-          ]}
-        />
-      </div>
-    </div>
-
-    {/* ================= TABLE ================= */}
-    <div className="!mb-10 !w-full !min-w-0 !overflow-hidden !rounded-2xl !border !border-slate-200 !bg-white !shadow-[0_5px_20px_rgba(15,23,42,0.04)]">
-
-      {/* Table heading */}
-      <div className="!flex !flex-wrap !items-center !justify-between !gap-3 !border-b !border-slate-100 !bg-slate-50/80 !px-4 !py-4 sm:!px-5">
-        <div>
-          <h3 className="!text-sm !font-bold !text-slate-800">
-            Transaction Records
-          </h3>
-
-          <p className="!mt-1 !text-xs !text-slate-500">
-            Review your customer transaction details.
-          </p>
-        </div>
-
-        <span className="!rounded-full !border !border-blue-100 !bg-blue-50 !px-3 !py-1.5 !text-xs !font-bold !text-blue-700">
-          {filteredTransactions.length} Records
-        </span>
-      </div>
-
-      {/* Existing table */}
-      <div className="!w-full !overflow-x-auto">
-        <Table
-          columns={columns}
-          dataSource={filteredTransactions}
-          rowKey="_id"
-          locale={{
-            emptyText: (
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description={
-                  <div className="py-2">
-                    <h3 className="text-lg font-semibold text-rose-700">
-                      {search
-                        ? "No Results Found"
-                        : "No Data Available"}
+              {/* ================= TABLE ================= */}
+              <div className="!mb-10 !w-full !min-w-0 !overflow-hidden !rounded-2xl !border !border-slate-200 !bg-white !shadow-[0_5px_20px_rgba(15,23,42,0.04)]">
+                {/* Table heading */}
+                <div className="!flex !flex-wrap !items-center !justify-between !gap-3 !border-b !border-slate-100 !bg-slate-50/80 !px-4 !py-4 sm:!px-5">
+                  <div>
+                    <h3 className="!text-sm !font-bold !text-slate-800">
+                      Transaction Records
                     </h3>
 
-                    <p className="mt-1 text-sm text-gray-500">
-                      {search
-                        ? `No customer, account, or transaction matches "${search}".`
-                        : "There are no records to display."}
+                    <p className="!mt-1 !text-xs !text-slate-500">
+                      Review your customer transaction details.
                     </p>
                   </div>
-                }
-              />
-            ),
-          }}
-          pagination={{
-            pageSize: 8,
-            showSizeChanger: false,
-            responsive: true,
-          }}
-          scroll={{ x: 1200 }}
-          className="custom-light-table"
-        />
-      </div>
-    </div>
 
-  </div>
-</div>
+                  <span className="!rounded-full !border !border-blue-100 !bg-blue-50 !px-3 !py-1.5 !text-xs !font-bold !text-blue-700">
+                    {filteredTransactions.length} Records
+                  </span>
+                </div>
 
+                {/* Existing table */}
+                <div className="!w-full !overflow-x-auto">
+                  <Table
+                    columns={columns}
+                    dataSource={filteredTransactions}
+                    rowKey="_id"
+                    locale={{
+                      emptyText: (
+                        <Empty
+                          image={Empty.PRESENTED_IMAGE_SIMPLE}
+                          description={
+                            <div className="py-2">
+                              <h3 className="text-lg font-semibold text-rose-700">
+                                {search
+                                  ? "No Results Found"
+                                  : "No Data Available"}
+                              </h3>
+
+                              <p className="mt-1 text-sm text-gray-500">
+                                {search
+                                  ? `No customer, account, or transaction matches "${search}".`
+                                  : "There are no records to display."}
+                              </p>
+                            </div>
+                          }
+                        />
+                      ),
+                    }}
+                    pagination={{
+                      pageSize: 8,
+                      showSizeChanger: false,
+                      responsive: true,
+                    }}
+                    scroll={{ x: 1200 }}
+                    className="custom-light-table"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
         </Content>
       </Layout>
 

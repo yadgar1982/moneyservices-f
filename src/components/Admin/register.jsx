@@ -258,6 +258,346 @@ const Register = () => {
     }
   };
 
+// PRINT USER RECORD
+
+const handlePrint = (record) => {
+  const printWindow = window.open("", "_blank", "width=1000,height=800");
+
+  if (!printWindow) {
+    toast.error("Please allow pop-ups to print this record.");
+    return;
+  }
+
+  // Get company branding
+  let branding = {};
+
+  try {
+    branding = JSON.parse(localStorage.getItem("branding") || "{}");
+  } catch (error) {
+    console.error("Branding could not be loaded:", error);
+  }
+
+  const brandData = Array.isArray(branding?.data)
+    ? branding.data[0] || {}
+    : branding || {};
+
+  const companyName = brandData.companyName || "Money Services";
+  const companyAddress = brandData.address || "";
+  const companyMobile = brandData.mobile || "";
+  const companyEmail = brandData.email || "";
+
+  // Resolve company logo
+  const logoFile = brandData.logoUrl || brandData.logo || "";
+  const endpoint = import.meta.env.VITE_ENDPOINT || API_URL || "";
+
+  const logoUrl = logoFile
+    ? logoFile.startsWith("http")
+      ? logoFile
+      : `${endpoint.replace(/\/$/, "")}/${logoFile.replace(/^\//, "")}`
+    : "";
+
+  const escapeHTML = (value) =>
+    String(value ?? "—").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    })[char]);
+
+  const employeeName = escapeHTML(record.fullname);
+
+  const details = [
+    ["Full Name", record.fullname],
+    ["Employee ID", record.employeeId],
+    ["Account Number", record.accountNo],
+    ["Email Address", record.email],
+    ["Mobile Number", record.mobile],
+    ["Country", record.country],
+    ["Residential Address", record.address],
+    ["Assigned Branch", record.branch],
+    ["Position / Role", record.role],
+    ["Employment Status", record.isEmployee ? "Employee" : "Non-Employee"],
+  ];
+
+  const profileUrl = record.profileUrl || "";
+
+  printWindow.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>Employee Profile - ${employeeName}</title>
+
+      <style>
+        * {
+          box-sizing: border-box;
+        }
+
+        body {
+          margin: 0;
+          padding: 35px;
+          font-family: Arial, Helvetica, sans-serif;
+          color: #1e293b;
+          background: #fff;
+        }
+
+        .document {
+          max-width: 850px;
+          margin: auto;
+          border: 1px solid #e2e8f0;
+          padding: 35px;
+        }
+
+        .company-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 25px;
+          padding-bottom: 25px;
+          border-bottom: 3px solid #173b70;
+        }
+
+        .brand {
+          display: flex;
+          align-items: center;
+          gap: 18px;
+        }
+
+        .logo {
+          max-width: 115px;
+          max-height: 85px;
+          object-fit: contain;
+        }
+
+        .company-name {
+          font-size: 24px;
+          font-weight: 800;
+          color: #173b70;
+          margin-bottom: 8px;
+        }
+
+        .company-info {
+          font-size: 11px;
+          color: #64748b;
+          line-height: 1.8;
+        }
+
+        .document-label {
+          text-align: right;
+          color: #173b70;
+          font-size: 12px;
+          font-weight: bold;
+          letter-spacing: 2px;
+        }
+
+        .document-label span {
+          display: block;
+          margin-top: 7px;
+          color: #64748b;
+          font-size: 10px;
+          font-weight: normal;
+          letter-spacing: 0;
+        }
+
+        .profile-heading {
+          display: flex;
+          align-items: center;
+          gap: 20px;
+          margin: 30px 0;
+          padding: 20px;
+          background: #f1f5f9;
+          border-radius: 8px;
+        }
+
+        .profile-photo {
+          width: 90px;
+          height: 90px;
+          object-fit: cover;
+          border-radius: 8px;
+          border: 3px solid white;
+        }
+
+        .employee-name {
+          font-size: 22px;
+          font-weight: bold;
+          color: #173b70;
+          margin-bottom: 8px;
+        }
+
+        .employee-meta {
+          font-size: 12px;
+          color: #64748b;
+          line-height: 1.7;
+        }
+
+        .section-title {
+          font-size: 13px;
+          font-weight: bold;
+          color: #173b70;
+          text-transform: uppercase;
+          letter-spacing: 1px;
+          padding-bottom: 10px;
+          margin: 25px 0 12px;
+          border-bottom: 1px solid #cbd5e1;
+        }
+
+        .details-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 12px;
+        }
+
+        .detail {
+          padding: 13px;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          border-radius: 5px;
+          min-height: 62px;
+        }
+
+        .detail-label {
+          display: block;
+          font-size: 10px;
+          color: #64748b;
+          text-transform: uppercase;
+          letter-spacing: .6px;
+          margin-bottom: 7px;
+        }
+
+        .detail-value {
+          font-size: 13px;
+          font-weight: 600;
+          color: #1e293b;
+          overflow-wrap: anywhere;
+        }
+
+        .footer {
+          margin-top: 40px;
+          padding-top: 15px;
+          border-top: 1px solid #cbd5e1;
+          display: flex;
+          justify-content: space-between;
+          color: #94a3b8;
+          font-size: 10px;
+        }
+
+        @media print {
+          body {
+            padding: 0;
+          }
+
+          .document {
+            border: none;
+            padding: 15px;
+            max-width: none;
+          }
+
+          .detail, .profile-heading {
+            print-color-adjust: exact;
+            -webkit-print-color-adjust: exact;
+          }
+        }
+      </style>
+    </head>
+
+    <body>
+      <div class="document">
+
+        <div class="company-header">
+          <div class="brand">
+            ${
+              logoUrl
+                ? `<img class="logo" src="${escapeHTML(logoUrl)}" alt="Company Logo" />`
+                : ""
+            }
+
+            <div>
+              <div class="company-name">${escapeHTML(companyName)}</div>
+              <div class="company-info">
+                ${companyAddress ? `${escapeHTML(companyAddress)}<br>` : ""}
+                ${companyMobile ? `Mobile: ${escapeHTML(companyMobile)}<br>` : ""}
+                ${companyEmail ? `Email: ${escapeHTML(companyEmail)}` : ""}
+              </div>
+            </div>
+          </div>
+
+          <div class="document-label">
+            EMPLOYEE PROFILE
+            <span>CONFIDENTIAL PERSONNEL RECORD</span>
+          </div>
+        </div>
+
+        <div class="profile-heading">
+          ${
+            profileUrl
+              ? `<img class="profile-photo" src="${escapeHTML(profileUrl)}" alt="Employee Photo" />`
+              : ""
+          }
+
+          <div>
+            <div class="employee-name">${employeeName}</div>
+            <div class="employee-meta">
+              Employee ID: ${escapeHTML(record.employeeId)}<br>
+              Branch: ${escapeHTML(record.branch)}<br>
+              Position: ${escapeHTML(record.role)}
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title">Personal & Contact Information</div>
+
+        <div class="details-grid">
+          ${details.slice(0, 7).map(([label, value]) => `
+            <div class="detail">
+              <span class="detail-label">${escapeHTML(label)}</span>
+              <div class="detail-value">${escapeHTML(value)}</div>
+            </div>
+          `).join("")}
+        </div>
+
+        <div class="section-title">Employment Information</div>
+
+        <div class="details-grid">
+          ${details.slice(7).map(([label, value]) => `
+            <div class="detail">
+              <span class="detail-label">${escapeHTML(label)}</span>
+              <div class="detail-value">${escapeHTML(value)}</div>
+            </div>
+          `).join("")}
+        </div>
+
+        <div class="footer">
+          <span>${escapeHTML(companyName)} | Personnel Record</span>
+          <span>Printed: ${new Date().toLocaleDateString()}</span>
+        </div>
+
+      </div>
+
+      <script>
+        window.onload = () => {
+          const images = Array.from(document.images);
+
+          Promise.all(
+            images.map((img) => {
+              if (img.complete) return Promise.resolve();
+
+              return new Promise((resolve) => {
+                img.onload = resolve;
+                img.onerror = resolve;
+              });
+            })
+          ).then(() => {
+            window.print();
+          });
+        };
+      </script>
+    </body>
+    </html>
+  `);
+
+  printWindow.document.close();
+};
+
   // data sourse
   const columns = [
     {
@@ -333,10 +673,10 @@ const Register = () => {
       fixed: "right",
       width: 60,
       render: (_, record) => (
-        <PrinterOutlined
-          onClick={(record) => alert(record)}
-          className="!text-zinc-500 !text-xl !cursor-pointer  !p-2 rounded"
-        />
+       <PrinterOutlined
+  onClick={() => handlePrint(record)}
+  className="!text-zinc-500 !text-xl !cursor-pointer !p-2 rounded"
+/>
       ),
     },
     {
