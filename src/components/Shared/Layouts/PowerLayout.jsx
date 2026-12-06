@@ -26,7 +26,7 @@ const PowerLayout = ({ children }) => {
   const [userInf, setUserInf] = useState(null);
   const [openDrawer, setOpenDrawer] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [pendingEditCount, setPendingEditCount] = useState(0);
+ const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -48,27 +48,26 @@ const PowerLayout = ({ children }) => {
   // =========================================================
   // PENDING EDIT COUNT
   // =========================================================
-  const fetchPendingEditCount = async () => {
-    try {
-      const response = await http().get("/api/transaction/pending-edit-count");
 
-      setPendingEditCount(response.data.count || 0);
-    } catch (error) {
-      console.error("Failed to load pending edit count:", error);
-    }
-  };
+  const fetchUnreadNotificationCount = async () => {
+  try {
+    const response = await http().get("/api/transaction/pending-edit-count");
+    setUnreadNotificationCount(response.data.count || 0);
+  } catch (error) {
+    console.error("Failed to load pending edit count:", error);
+  }
+};
+ useEffect(() => {
+  if (!userInf) return;
 
-  useEffect(() => {
-    if (!userInf) return;
+  fetchUnreadNotificationCount();
 
-    fetchPendingEditCount();
+  const interval = setInterval(() => {
+    fetchUnreadNotificationCount();
+  }, 10000);
 
-    const interval = setInterval(() => {
-      fetchPendingEditCount();
-    }, 10000);
-
-    return () => clearInterval(interval);
-  }, [userInf]);
+  return () => clearInterval(interval);
+}, [userInf]);
 
   // =========================================================
   // NAVIGATION
@@ -283,44 +282,21 @@ const menuItems = [
           =================================================== */}
           <div className="!flex items-center gap-2">
             {/* PENDING EDIT NOTIFICATIONS */}
-            <Tooltip title="Pending transaction edits">
-              <Popover
-                trigger="click"
-                placement="bottomRight"
-                content={
-                  <div className="w-[220px] py-2">
-                    <div className="text-sm font-semibold text-slate-800">
-                      Pending Edits
-                    </div>
-
-                    <div className="mt-2 text-3xl font-bold text-blue-600">
-                      {pendingEditCount}
-                    </div>
-
-                    <div className="text-xs text-slate-500">
-                      Transactions awaiting review
-                    </div>
-                  </div>
-                }
-              >
-                <Badge
-                  count={pendingEditCount}
-                  size="small"
-                  overflowCount={99}
-                  offset={[-3, 3]}
-                >
-                  <Button
-                    type="text"
-                    className="
-          !w-10 !h-10
-          !rounded-xl
-          hover:!bg-white/10
-        "
-                    icon={<BellOutlined className="!text-slate-300 !text-xl" />}
-                  />
-                </Badge>
-              </Popover>
-            </Tooltip>
+           {/* UNREAD NOTIFICATIONS */}
+<Tooltip title="Unread notifications">
+  <Badge
+    count={unreadNotificationCount}
+    size="small"
+    overflowCount={99}
+    offset={[-3, 3]}
+  >
+    <Button
+      type="text"
+      className="!w-10 !h-10 !rounded-xl hover:!bg-white/10"
+      icon={<BellOutlined className="!text-slate-300 !text-xl" />}
+    />
+  </Badge>
+</Tooltip>
 
             {/* USER */}
             <div

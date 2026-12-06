@@ -2,7 +2,6 @@ import dayjs from "dayjs";
 import * as XLSX from "xlsx";
 import "./home-dash.css";
 
-
 import ReactCountryFlag from "react-country-flag";
 import React, { useEffect, useState, useRef, useMemo } from "react";
 import AccountStatement from "../Export/Statements/AccountStatement";
@@ -21,6 +20,7 @@ import {
   Empty,
   message,
   Modal,
+  Radio,
 } from "antd";
 
 const { RangePicker } = DatePicker;
@@ -73,6 +73,7 @@ const Dashboard = () => {
   const [fromDate, setFromDate] = useState(null);
   const [toDate, setToDate] = useState(null);
   const [currency, setCurrency] = useState("");
+  const [reportType, setReportType] = useState("transaction");
   // statement states
   const [customerStatementModalOpen, setCustomerStatementModalOpen] =
     useState(false);
@@ -90,7 +91,17 @@ const Dashboard = () => {
     useState(false);
   const [selectedCustomerId, setSelectedCustomerId] = useState(null);
   const [customerIdReport, setCustomerIdReport] = useState(null);
-
+  const [editRequests, setEditRequests] = useState([]);
+  const [editRequestReportData, setEditRequestReportData] = useState([]);
+  const [editRequestReportLoading, setEditRequestReportLoading] =
+    useState(false);
+  const [selectedEditRequest, setSelectedEditRequest] = useState(null);
+  const [editRequestModalOpen, setEditRequestModalOpen] = useState(false);
+  const [editRequestsLoading, setEditRequestsLoading] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState("");
+  const [rejectReasonModalOpen, setRejectReasonModalOpen] = useState(false);
+  const [editRequestActionLoading, setEditRequestActionLoading] =
+    useState(false);
   const { transactions } = useSelector((state) => state.transactions);
   const { users } = useSelector((state) => state.users);
   const { currencies } = useSelector((state) => state.currencies);
@@ -103,6 +114,8 @@ const Dashboard = () => {
     dispatch(fetchCurrency());
     dispatch(fetchBranch());
     dispatch(fetchVaults());
+    fetchEditRequests();
+    fetchEditRequestReport();
   }, [dispatch]);
 
   // PowerDash shows only edited AND passed records.
@@ -115,12 +128,9 @@ const Dashboard = () => {
   const handlePassEditedTransaction = async (transactionId) => {
     try {
       const httpReq = http();
-      await httpReq.put(
-  `/api/transaction/pass/${transactionId}`,
-  {
-    isEdit: false,
-  }
-);
+      await httpReq.put(`/api/transaction/pass/${transactionId}`, {
+        isEdit: false,
+      });
       message.success("Transaction marked as passed!");
       dispatch(fetchTransaction());
     } catch (error) {
@@ -142,12 +152,106 @@ const Dashboard = () => {
       dispatch(fetchVaults());
     } catch (error) {
       console.error("Failed to delete edited transaction:", error);
-      message.error("Failed to delete transaction. Please check whether related records were removed.");
+      message.error(
+        "Failed to delete transaction. Please check whether related records were removed.",
+      );
     }
   };
 
+  const fetchEditRequests = async () => {
+    try {
+      setEditRequestsLoading(true);
 
+      const httpReq = http();
+      const response = await httpReq.get(
+        "/api/transaction/edit-requests/pending",
+      );
 
+      setEditRequests(response.data?.data || []);
+    } catch (error) {
+      console.error("Failed to fetch pending edit requests:", error);
+      message.error("Failed to load pending edit requests");
+    } finally {
+      setEditRequestsLoading(false);
+    }
+  };
+
+  // Fetch all statuses for the Edit Request report (separate from pending approvals).
+  const fetchEditRequestReport = async () => {
+    try {
+      setEditRequestReportLoading(true);
+
+      const httpReq = http();
+      const response = await httpReq.get("/api/transaction/edit-requests/all");
+
+      setEditRequestReportData(response.data?.data || []);
+    } catch (error) {
+      console.error("Failed to fetch edit request report:", error);
+      message.error("Failed to load edit request report");
+    } finally {
+      setEditRequestReportLoading(false);
+    }
+  };
+
+  // handle approve
+  const handleApproveEditRequest = async () => {
+    if (!selectedEditRequest?._id) return;
+
+    try {
+      setEditRequestActionLoading(true);
+      const httpReq = http();
+
+      await httpReq.put(
+        `/api/transaction/edit-request/${selectedEditRequest._id}/approve`,
+      );
+
+      message.success("Edit request approved successfully.");
+      setEditRequestModalOpen(false);
+      setSelectedEditRequest(null);
+      await fetchEditRequests();
+      dispatch(fetchTransaction());
+      dispatch(fetchVaults());
+    } catch (error) {
+      console.error("Approve edit request failed:", error);
+      message.error(
+        error.response?.data?.msg || "Failed to approve edit request.",
+      );
+    } finally {
+      setEditRequestActionLoading(false);
+    }
+  };
+
+  // handlereject
+  const handleRejectEditRequest = async () => {
+    if (!selectedEditRequest?._id || !rejectionReason.trim()) {
+      message.warning("Please enter a rejection reason.");
+      return;
+    }
+
+    try {
+      setEditRequestActionLoading(true);
+      const httpReq = http();
+
+      await httpReq.put(
+        `/api/transaction/edit-request/${selectedEditRequest._id}/reject`,
+        { reason: rejectionReason.trim() },
+      );
+
+      message.success("Edit request rejected successfully.");
+      setRejectReasonModalOpen(false);
+      setEditRequestModalOpen(false);
+      setSelectedEditRequest(null);
+      setRejectionReason("");
+      await fetchEditRequests();
+    } catch (error) {
+      console.error("Reject edit request failed:", error);
+      message.error(
+        error.response?.data?.msg || "Failed to reject edit request.",
+      );
+    } finally {
+      setEditRequestActionLoading(false);
+    }
+  };
   const userInfo = JSON.parse(localStorage.getItem("userInfo"));
   const profileImage = userInfo?.profile
     ? `${import.meta.env.VITE_ENDPOINT}${userInfo.profile}`
@@ -390,7 +494,6 @@ const Dashboard = () => {
           </span>
         ) : (
           <span className="!text-red-600 font-semibold">0.00</span>
-          
         ),
     },
 
@@ -404,7 +507,7 @@ const Dashboard = () => {
             {Number(record.amount).toLocaleString()}
           </span>
         ) : (
-           <span className="!text-green-600 font-semibold">0.00</span>
+          <span className="!text-green-600 font-semibold">0.00</span>
         ),
     },
 
@@ -441,7 +544,8 @@ const Dashboard = () => {
       align: "center",
       render: (_, record) => {
         const alreadyPassed =
-          record.isEdit === false || String(record.isEdit).toLowerCase() === "false";
+          record.isEdit === false ||
+          String(record.isEdit).toLowerCase() === "false";
 
         return alreadyPassed ? (
           <CheckOutlined className="!text-lg !text-gray-300" />
@@ -481,6 +585,96 @@ const Dashboard = () => {
           }
           className="!text-lg !text-rose-600 !cursor-pointer"
         />
+      ),
+    },
+  ];
+
+  const editRequestColumns = [
+    {
+      title: "TRANSACTION ID",
+      dataIndex: "transactionId",
+      key: "transactionId",
+      width: 170,
+      render: (value) => (
+        <span className="inline-flex items-center rounded-md bg-blue-50 px-2.5 py-1.5 text-xs font-bold tracking-wide text-blue-700">
+          {value || "-"}
+        </span>
+      ),
+    },
+    {
+      title: "REQUESTED BY",
+      dataIndex: "user",
+      key: "user",
+      render: (value) => (
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">
+            {(value || "U").charAt(0).toUpperCase()}
+          </div>
+          <span className="text-sm font-semibold text-slate-700">
+            {value || "-"}
+          </span>
+        </div>
+      ),
+    },
+    {
+      title: "BRANCH",
+      dataIndex: "branch",
+      key: "branch",
+      render: (value) => (
+        <span className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600">
+          <span className="text-slate-400">⌖</span>
+          {value || "-"}
+        </span>
+      ),
+    },
+    {
+      title: "RECORDS",
+      key: "records",
+      align: "center",
+      width: 110,
+      render: (_, record) => {
+        const count = record.proposedTransactions?.length || 0;
+
+        return (
+          <span className="inline-flex min-w-9 items-center justify-center rounded-full bg-violet-50 px-3 py-1 text-xs font-bold text-violet-700">
+            {count}
+          </span>
+        );
+      },
+    },
+    {
+      title: "REQUESTED ON",
+      dataIndex: "createdAt",
+      key: "createdAt",
+      width: 175,
+      render: (date) => (
+        <div className="flex flex-col">
+          <span className="text-sm font-semibold text-slate-700">
+            {date ? dayjs(date).format("DD-MM-YYYY") : "-"}
+          </span>
+          <span className="mt-0.5 text-xs text-slate-400">
+            {date ? dayjs(date).format("hh:mm A") : ""}
+          </span>
+        </div>
+      ),
+    },
+    {
+      title: "ACTION",
+      key: "action",
+      align: "center",
+      width: 145,
+      render: (_, record) => (
+        <Button
+          type="primary"
+          size="middle"
+          onClick={() => {
+            setSelectedEditRequest(record);
+            setEditRequestModalOpen(true);
+          }}
+          className="!h-9 !rounded-lg !border-0 !bg-gradient-to-r !from-blue-600 !to-indigo-600 !px-4 !text-xs !font-semibold !shadow-sm transition-all hover:!from-blue-700 hover:!to-indigo-700 hover:!shadow-md active:!scale-95"
+        >
+          View Details →
+        </Button>
       ),
     },
   ];
@@ -644,8 +838,438 @@ const Dashboard = () => {
     };
   };
 
-   // Print transactions statement
+  // Export Edit Request report to Excel
+  const exportEditRequestReportToExcel = () => {
+    if (editRequestReportLoading) {
+      message.warning(
+        "Edit Request report is still loading. Please try again.",
+      );
+      return;
+    }
+
+    const filteredRequests = (editRequestReportData || []).filter((request) => {
+      const requestDate = request.createdAt ? dayjs(request.createdAt) : null;
+
+      if (
+        !["approved", "rejected"].includes(
+          String(request.status || "").toLowerCase(),
+        )
+      )
+        return false;
+
+      if (fromDate && (!requestDate || requestDate.isBefore(fromDate, "day")))
+        return false;
+
+      if (fromDate && (!requestDate || requestDate.isBefore(fromDate, "day")))
+        return false;
+      if (toDate && (!requestDate || requestDate.isAfter(toDate, "day")))
+        return false;
+
+      const proposed = request.proposedTransactions || [];
+
+      if (currency && !proposed.some((item) => item.currency === currency))
+        return false;
+
+      const searchText = [
+        request.transactionId,
+        request.user,
+        request.branch,
+        request.status,
+        request.reason,
+        ...proposed.flatMap((item) => [
+          item.fullname,
+          item.accountNo,
+          item.transactionType,
+          item.currency,
+          item.amount,
+        ]),
+      ]
+        .join(" ")
+        .toLowerCase();
+
+      if (search && !searchText.includes(search.toLowerCase())) return false;
+
+      return true;
+    });
+
+    if (!filteredRequests.length) {
+      message.warning("No Edit Requests found for the selected filters.");
+      return;
+    }
+
+    const rows = [];
+
+    filteredRequests.forEach((request) => {
+      const proposed = request.proposedTransactions || [];
+      const records = proposed.length ? proposed : [{}];
+
+      records.forEach((item) => {
+        rows.push({
+          "Transaction ID": request.transactionId || "-",
+          User: request.user || "-",
+          Branch: request.branch || "-",
+          "Requested Date": request.createdAt
+            ? dayjs(request.createdAt).format("DD-MM-YYYY HH:mm")
+            : "-",
+          Customer: item.fullname || "-",
+          "Account No": item.accountNo || "-",
+          Type: item.transactionType || "-",
+          Currency: item.currency || "-",
+          Amount: item.amount != null ? Number(item.amount) : "",
+          Status: request.status || "-",
+          Reason: request.reason || "-",
+        });
+      });
+    });
+
+    const reportTitle = "MONEY SERVICES";
+    const reportSubtitle = "EDIT REQUEST REPORT";
+    const statusText = "Approved & Rejected";
+
+    const dateRangeText =
+      fromDate || toDate
+        ? `${fromDate ? fromDate.format("DD-MM-YYYY") : "Beginning"} to ${
+            toDate ? toDate.format("DD-MM-YYYY") : "Present"
+          }`
+        : "All Dates";
+
+    const generatedText = dayjs().format("DD-MM-YYYY HH:mm");
+
+    const headerRows = [
+      [reportTitle],
+      [reportSubtitle],
+      [`Status: ${statusText}`],
+      [`Date Range: ${dateRangeText}`],
+      [`Generated: ${generatedText}`],
+      [],
+    ];
+
+    const worksheet = XLSX.utils.aoa_to_sheet(headerRows);
+
+    XLSX.utils.sheet_add_json(worksheet, rows, {
+      origin: "A7",
+    });
+
+    worksheet["!merges"] = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 10 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 10 } },
+      { s: { r: 2, c: 0 }, e: { r: 2, c: 10 } },
+      { s: { r: 3, c: 0 }, e: { r: 3, c: 10 } },
+      { s: { r: 4, c: 0 }, e: { r: 4, c: 10 } },
+    ];
+
+    worksheet["!cols"] = [
+      { wch: 18 },
+      { wch: 18 },
+      { wch: 18 },
+      { wch: 22 },
+      { wch: 25 },
+      { wch: 15 },
+      { wch: 14 },
+      { wch: 12 },
+      { wch: 16 },
+      { wch: 14 },
+      { wch: 35 },
+    ];
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Edit Requests");
+
+    const datePart = dayjs().format("YYYY-MM-DD_HH-mm");
+    XLSX.writeFile(workbook, `Edit_Request_Report_${datePart}.xlsx`);
+
+    message.success("Edit Request report exported to Excel.");
+  };
+
+  // Print all Edit Request records
+  const printEditRequestReport = () => {
+    if (editRequestReportLoading) {
+      message.warning(
+        "Edit Request report is still loading. Please try again.",
+      );
+      return;
+    }
+
+    const escapeHTML = (value) =>
+      String(value ?? "-").replace(
+        /[&<>"']/g,
+        (char) =>
+          ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;",
+          })[char],
+      );
+
+    // Apply the existing report filters to edit requests.
+    const filteredRequests = (editRequestReportData || []).filter((request) => {
+      const requestDate = request.createdAt ? dayjs(request.createdAt) : null;
+
+      if (
+        !["approved", "rejected"].includes(
+          String(request.status || "").toLowerCase(),
+        )
+      )
+        return false;
+
+      if (fromDate && (!requestDate || requestDate.isBefore(fromDate, "day"))) {
+        return false;
+      }
+
+      if (toDate && (!requestDate || requestDate.isAfter(toDate, "day"))) {
+        return false;
+      }
+
+      const proposed = request.proposedTransactions || [];
+
+      if (currency && !proposed.some((item) => item.currency === currency)) {
+        return false;
+      }
+
+      const searchText = [
+        request.transactionId,
+        request.user,
+        request.branch,
+        request.status,
+        request.reason,
+        ...proposed.flatMap((item) => [
+          item.fullname,
+          item.accountNo,
+          item.transactionType,
+          item.currency,
+          item.amount,
+        ]),
+      ]
+        .join(" ")
+        .toLowerCase();
+
+      if (search && !searchText.includes(search.toLowerCase())) {
+        return false;
+      }
+
+      return true;
+    });
+
+    if (!filteredRequests.length) {
+      message.warning("No Edit Requests found for the selected filters.");
+      return;
+    }
+
+    const printWindow = window.open("", "_blank", "width=1200,height=800");
+
+    if (!printWindow) {
+      message.error(
+        "Please allow pop-ups in your browser to print the report.",
+      );
+      return;
+    }
+
+    const companyName = myBrand?.data?.[0]?.companyName || "Money Services";
+    const companyAddress = myBrand?.data?.[0]?.address || "";
+    const companyMobile = myBrand?.data?.[0]?.mobile || "";
+    const logoUrl = myLogo || "";
+
+    const rowsHTML = filteredRequests
+      .flatMap((request) => {
+        const proposed = request.proposedTransactions || [];
+
+        // Keep one row even if a request has no proposed transaction.
+        const records = proposed.length ? proposed : [{}];
+
+        return records.map(
+          (item, index) => `
+          <tr>
+            <td>${escapeHTML(request.transactionId)}</td>
+            <td>${escapeHTML(request.user)}</td>
+            <td>${escapeHTML(request.branch)}</td>
+            <td>${escapeHTML(
+              request.createdAt
+                ? dayjs(request.createdAt).format("DD-MM-YYYY HH:mm")
+                : "-",
+            )}</td>
+            <td>${escapeHTML(item.fullname)}</td>
+            <td>${escapeHTML(item.accountNo)}</td>
+            <td>${escapeHTML(item.transactionType)}</td>
+            <td>${escapeHTML(item.currency)}</td>
+            <td class="number">${escapeHTML(
+              item.amount != null
+                ? Number(item.amount).toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })
+                : "-",
+            )}</td>
+            <td>${escapeHTML(request.status)}</td>
+            <td>${escapeHTML(request.reason)}</td>
+          </tr>
+        `,
+        );
+      })
+      .join("");
+
+    const reportPeriod =
+      fromDate || toDate
+        ? `${fromDate ? fromDate.format("DD-MM-YYYY") : "Beginning"} - ${
+            toDate ? toDate.format("DD-MM-YYYY") : "Present"
+          }`
+        : "All Dates";
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>Edit Request Report</title>
+        <meta charset="UTF-8" />
+        <style>
+          @page {
+            size: landscape;
+            margin: 12mm;
+          }
+
+          body {
+            font-family: Arial, sans-serif;
+            color: #222;
+            font-size: 11px;
+          }
+
+          .header {
+            text-align: center;
+            margin-bottom:10px;
+          }
+
+          .header h2 {
+            margin: 0 0 5px;
+          }
+
+          .header p {
+            margin: 3px 0;
+          }
+            
+        .logo-wrapper {
+  width: 100px;
+  height: 100px;
+  margin: 0 auto 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.logo-wrapper img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+          .period {
+            margin: 12px 0;
+            font-weight: bold;
+          }
+
+          table {
+            width: 100%;
+            border-collapse: collapse;
+          }
+
+          th, td {
+            border: 1px solid #bbb;
+            padding: 7px 5px;
+            text-align: left;
+            vertical-align: top;
+          }
+
+          th {
+            background: #eee;
+            font-weight: bold;
+          }
+
+          .number {
+            text-align: right;
+          }
+
+          tr {
+            page-break-inside: avoid;
+          }
+
+          thead {
+            display: table-header-group;
+          }
+
+          @media print {
+            body {
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+            }
+          }
+        </style>
+      </head>
+      <body>
+      <div class="header">
+  ${
+    logoUrl
+      ? `<div class="logo-wrapper">
+           <img src="${escapeHTML(logoUrl)}" alt="Company Logo" />
+         </div>`
+      : ""
+  }
+
+  <h2>${escapeHTML(companyName)}</h2>
+
+  <p>
+    ${escapeHTML(companyAddress)}
+    ${companyAddress && companyMobile ? " | " : ""}
+    ${escapeHTML(companyMobile)}
+  </p>
+
+  <h3>EDIT REQUEST REPORT</h3>
+</div>
+
+        <div class="period">
+          Period: ${escapeHTML(reportPeriod)}
+          &nbsp; | &nbsp;
+          Total Requests: ${filteredRequests.length}
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Transaction ID</th>
+              <th>User</th>
+              <th>Branch</th>
+              <th>Requested Date</th>
+              <th>Customer</th>
+              <th>Account No</th>
+              <th>Type</th>
+              <th>Currency</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHTML}
+          </tbody>
+        </table>
+      </body>
+      </html>
+    `);
+
+    printWindow.document.close();
+
+    printWindow.onload = () => {
+      printWindow.focus();
+      printWindow.print();
+    };
+  };
+
+  // Print transactions statement
   const printTransactions = (recordToPrint = null) => {
+    if (reportType === "editRequest") {
+      printEditRequestReport();
+      return;
+    }
+
     const { filteredData, statements } = getStatementData(recordToPrint);
 
     if (!filteredData.length) {
@@ -932,7 +1556,8 @@ const Dashboard = () => {
       })
       .join("");
 
-    const transactionRecord = filteredData.length === 1 ? filteredData[0] : null;
+    const transactionRecord =
+      filteredData.length === 1 ? filteredData[0] : null;
     const singleRow = transactionRecord ? statements?.[0]?.rows?.[0] : null;
 
     const receiptDate = transactionRecord?.createdAt
@@ -943,16 +1568,20 @@ const Dashboard = () => {
     );
     const receiptCurrency =
       transactionRecord?.currency || statements?.[0]?.currencyName || "";
-    const receiptType = String(transactionRecord?.transactionType || "").toUpperCase();
+    const receiptType = String(
+      transactionRecord?.transactionType || "",
+    ).toUpperCase();
     const receiptStatus =
       transactionRecord?.isPass === true || transactionRecord?.isPass === "true"
         ? "APPROVED"
-        : transactionRecord?.isPass === false || transactionRecord?.isPass === "false"
+        : transactionRecord?.isPass === false ||
+            transactionRecord?.isPass === "false"
           ? "PENDING"
           : transactionRecord?.status || "—";
 
-    const singleReceipt = singleRow && transactionRecord
-      ? `
+    const singleReceipt =
+      singleRow && transactionRecord
+        ? `
         <div class="receipt-meta">
           <div><span>Transaction No.</span><strong>${transactionRecord.transactionNo || "—"}</strong></div>
           <div><span>Date</span><strong>${receiptDate}</strong></div>
@@ -989,7 +1618,7 @@ const Dashboard = () => {
           <div>Authorized Signature</div>
         </div>
         <div class="receipt-footer">Thank you for choosing ${companyName}<br/>Please keep this receipt for your records.</div>      `
-      : null;
+        : null;
 
     // ==========================================
     // PRINT HTML
@@ -2178,27 +2807,40 @@ const Dashboard = () => {
             overflow: hidden;
           }
 
-          .header {
-            padding: 30px 35px 25px;
-            text-align: center;
-            border-bottom: 1px solid #e2e8f0;
-          }
+         .header {
+  text-align: center;
+  margin-bottom: 12px;
+}
 
-          .logo-wrapper {
-            width: 78px;
-            height: 78px;
-            margin: 0 auto 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-          }
+.logo-wrapper {
+  width: 220px;
+  height: 85px;
+  margin: 0 auto 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
 
-          .logo-wrapper img {
-            max-width: 100%;
-            max-height: 100%;
-            object-fit: contain;
-            display: block;
-          }
+.logo-wrapper img {
+  width: 220px;
+  height: 85px;
+  object-fit: contain;
+}
+.header h2 {
+  margin: 0 0 3px;
+  font-size: 16px;
+}
+
+.header p {
+  margin: 2px 0;
+  font-size: 11px;
+}
+
+.header h3 {
+  margin: 7px 0 0;
+  font-size: 13px;
+}
 
           .company-name {
             margin: 0;
@@ -2425,6 +3067,7 @@ const Dashboard = () => {
                 ? `
                   <div class="logo-wrapper">
                     <img
+                   
                       src="${logoUrl}"
                       alt="Company Logo"
                     />
@@ -2742,202 +3385,196 @@ const Dashboard = () => {
     ];
   }, [transactions, stAcc]);
 
- const generateCustomerStatement = () => {
-     if (!stAcc) {
-       message.warning("Please select an account.");
-       return;
-     }
- 
-     if (!customerStatementCurrency) {
-       message.warning("Please select a currency.");
-       return;
-     }
- 
-     if (
-       customerStatementFromDate &&
-       customerStatementToDate &&
-       customerStatementFromDate.isAfter(customerStatementToDate, "day")
-     ) {
-       message.warning("From Date cannot be after To Date.");
-       return;
-     }
- 
-     // ALL transactions for this account + selected currency
-     const accountTransactions = (transactions || [])
-       .filter((t) => String(t.accountNo || "") === String(stAcc))
-       .filter(
-         (t) =>
-           !customerStatementCurrency ||
-           String(t.currency || "").toUpperCase() ===
-             String(customerStatementCurrency).toUpperCase(),
-       );
- 
-     // CURRENT ACCOUNT TOTALS
-     // No date filter is applied here.
-     let currentDebit = 0;
-     let currentCredit = 0;
- 
-     accountTransactions.forEach((t) => {
-       const amount = Number(t.amount) || 0;
- 
-       if (t.transactionType === "debit") {
-         currentDebit += amount;
-       }
- 
-       if (t.transactionType === "credit") {
-         currentCredit += amount;
-       }
-     });
- 
-     const currentBalance = currentCredit - currentDebit;
- 
-     // TRANSACTIONS FOR THE SELECTED STATEMENT PERIOD
-     const filteredTransactions = accountTransactions
-       .filter(
-         (t) =>
-           !customerStatementFromDate ||
-           !dayjs(t.createdAt).isBefore(customerStatementFromDate, "day"),
-       )
-       .filter(
-         (t) =>
-           !customerStatementToDate ||
-           !dayjs(t.createdAt).isAfter(customerStatementToDate, "day"),
-       )
-       .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
- 
-     if (!filteredTransactions.length) {
-       message.warning("No transactions found for the selected filters.");
-       return;
-     }
- 
-     // STATEMENT ROWS
-     const statementRows = [];
-     let runningBalance = 0;
- 
-     filteredTransactions.forEach((t, index) => {
-       const amount = Number(t.amount) || 0;
- 
-       if (t.transactionType === "credit") {
-         runningBalance += amount;
-       }
- 
-       if (t.transactionType === "debit") {
-         runningBalance -= amount;
-       }
- 
-       statementRows.push({
-         no: index + 1,
-         date: t.createdAt ? dayjs(t.createdAt).format("DD-MM-YYYY") : "-",
-         accountNo: t.accountNo || "-",
-         transactionId: t.transactionId || "-",
-         transactionNo: t.transactionNo || t.transactionNoId || t.transNo || "-",
-         transferNo: t.transferNo || "-",
-         description: t.details || "-",
-         transactionType: t.transactionType || "-",
-         debit: t.transactionType === "debit" ? amount : "",
-         credit: t.transactionType === "credit" ? amount : "",
-         balance: runningBalance,
-         currency: t.currency || "-",
-         fullname: t.fullname || "-",
-       });
-     });
- 
-     // SELECTED STATEMENT PERIOD TOTALS
-     const statementDebit = filteredTransactions
-       .filter((t) => t.transactionType === "debit")
-       .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
- 
-     const statementCredit = filteredTransactions
-       .filter((t) => t.transactionType === "credit")
-       .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
- 
-     const statementBalance = statementCredit - statementDebit;
- 
-     // FIND CUSTOMER
-     const selectedCustomer = (users || []).find(
-       (user) => String(user.accountNo) === String(stAcc),
-     );
- 
-     const accountHolder =
-       selectedCustomer?.fullname || filteredTransactions[0]?.fullname || "-";
- 
-     // PREPARE STATEMENT
-     const preparedCustomerStatement = {
-       account: stAcc,
- 
-       accountHolder,
- 
-       branch: myBranch,
-       currency: customerStatementCurrency,
-       fromDate: customerStatementFromDate || null,
-       toDate: customerStatementToDate || null,
-       rows: statementRows,
- 
-       // CURRENT ACCOUNT TOTALS
-       // These are NOT affected by date range.
-       overallTotals: {
-         debit: currentDebit,
-         credit: currentCredit,
-       },
- 
-       currentDebit,
- 
-       currentCredit,
- 
-       currentBalance,
- 
-       // SELECTED DATE-RANGE TOTALS
-       statementTotals: {
-         debit: statementDebit,
-         credit: statementCredit,
-       },
- 
-       statementDebit,
- 
-       statementCredit,
- 
-       statementBalance,
-     };
- 
+  const generateCustomerStatement = () => {
+    if (!stAcc) {
+      message.warning("Please select an account.");
+      return;
+    }
+
+    if (!customerStatementCurrency) {
+      message.warning("Please select a currency.");
+      return;
+    }
+
+    if (
+      customerStatementFromDate &&
+      customerStatementToDate &&
+      customerStatementFromDate.isAfter(customerStatementToDate, "day")
+    ) {
+      message.warning("From Date cannot be after To Date.");
+      return;
+    }
+
+    // ALL transactions for this account + selected currency
+    const accountTransactions = (transactions || [])
+      .filter((t) => String(t.accountNo || "") === String(stAcc))
+      .filter(
+        (t) =>
+          !customerStatementCurrency ||
+          String(t.currency || "").toUpperCase() ===
+            String(customerStatementCurrency).toUpperCase(),
+      );
+
+    // CURRENT ACCOUNT TOTALS
+    // No date filter is applied here.
+    let currentDebit = 0;
+    let currentCredit = 0;
+
+    accountTransactions.forEach((t) => {
+      const amount = Number(t.amount) || 0;
+
+      if (t.transactionType === "debit") {
+        currentDebit += amount;
+      }
+
+      if (t.transactionType === "credit") {
+        currentCredit += amount;
+      }
+    });
+
+    const currentBalance = currentCredit - currentDebit;
+
+    // TRANSACTIONS FOR THE SELECTED STATEMENT PERIOD
+    const filteredTransactions = accountTransactions
+      .filter(
+        (t) =>
+          !customerStatementFromDate ||
+          !dayjs(t.createdAt).isBefore(customerStatementFromDate, "day"),
+      )
+      .filter(
+        (t) =>
+          !customerStatementToDate ||
+          !dayjs(t.createdAt).isAfter(customerStatementToDate, "day"),
+      )
+      .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+
+    if (!filteredTransactions.length) {
+      message.warning("No transactions found for the selected filters.");
+      return;
+    }
+
+    // STATEMENT ROWS
+    const statementRows = [];
+    let runningBalance = 0;
+
+    filteredTransactions.forEach((t, index) => {
+      const amount = Number(t.amount) || 0;
+
+      if (t.transactionType === "credit") {
+        runningBalance += amount;
+      }
+
+      if (t.transactionType === "debit") {
+        runningBalance -= amount;
+      }
+
+      statementRows.push({
+        no: index + 1,
+        date: t.createdAt ? dayjs(t.createdAt).format("DD-MM-YYYY") : "-",
+        accountNo: t.accountNo || "-",
+        transactionId: t.transactionId || "-",
+        transactionNo: t.transactionNo || t.transactionNoId || t.transNo || "-",
+        transferNo: t.transferNo || "-",
+        description: t.details || "-",
+        transactionType: t.transactionType || "-",
+        debit: t.transactionType === "debit" ? amount : "",
+        credit: t.transactionType === "credit" ? amount : "",
+        balance: runningBalance,
+        currency: t.currency || "-",
+        fullname: t.fullname || "-",
+      });
+    });
+
+    // SELECTED STATEMENT PERIOD TOTALS
+    const statementDebit = filteredTransactions
+      .filter((t) => t.transactionType === "debit")
+      .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+
+    const statementCredit = filteredTransactions
+      .filter((t) => t.transactionType === "credit")
+      .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+
+    const statementBalance = statementCredit - statementDebit;
+
+    // FIND CUSTOMER
+    const selectedCustomer = (users || []).find(
+      (user) => String(user.accountNo) === String(stAcc),
+    );
+
+    const accountHolder =
+      selectedCustomer?.fullname || filteredTransactions[0]?.fullname || "-";
+
+    // PREPARE STATEMENT
+    const preparedCustomerStatement = {
+      account: stAcc,
+
+      accountHolder,
+
+      branch: myBranch,
+      currency: customerStatementCurrency,
+      fromDate: customerStatementFromDate || null,
+      toDate: customerStatementToDate || null,
+      rows: statementRows,
+
+      // CURRENT ACCOUNT TOTALS
+      // These are NOT affected by date range.
+      overallTotals: {
+        debit: currentDebit,
+        credit: currentCredit,
+      },
+
+      currentDebit,
+
+      currentCredit,
+
+      currentBalance,
+
+      // SELECTED DATE-RANGE TOTALS
+      statementTotals: {
+        debit: statementDebit,
+        credit: statementCredit,
+      },
+
+      statementDebit,
+
+      statementCredit,
+
+      statementBalance,
+    };
+
     setCustomerStatementModalOpen(false);
- 
- // Open the print window immediately, while still inside the button click.
- const printWindow = window.open(
-   "",
-   "_blank",
-   "width=1200,height=800"
- );
- 
- if (!printWindow) {
-   message.error("Please allow pop-ups to print the statement.");
-   return;
- }
- 
- setCustomerStatementData(preparedCustomerStatement);
- 
- setTimeout(() => {
-   const statementElement = document.getElementById(
-     "customer-statement-print"
-   );
- 
-   if (!statementElement) {
-     printWindow.close();
-     message.error("Customer statement could not be loaded.");
-     return;
-   }
- 
-   // Copy the application's CSS into the new window.
-   const styles = Array.from(
-     document.head.querySelectorAll(
-       'link[rel="stylesheet"], style'
-     )
-   )
-     .map((element) => element.outerHTML)
-     .join("\n");
- 
-   printWindow.document.open();
- 
-   printWindow.document.write(`
+
+    // Open the print window immediately, while still inside the button click.
+    const printWindow = window.open("", "_blank", "width=1200,height=800");
+
+    if (!printWindow) {
+      message.error("Please allow pop-ups to print the statement.");
+      return;
+    }
+
+    setCustomerStatementData(preparedCustomerStatement);
+
+    setTimeout(() => {
+      const statementElement = document.getElementById(
+        "customer-statement-print",
+      );
+
+      if (!statementElement) {
+        printWindow.close();
+        message.error("Customer statement could not be loaded.");
+        return;
+      }
+
+      // Copy the application's CSS into the new window.
+      const styles = Array.from(
+        document.head.querySelectorAll('link[rel="stylesheet"], style'),
+      )
+        .map((element) => element.outerHTML)
+        .join("\n");
+
+      printWindow.document.open();
+
+      printWindow.document.write(`
      <!DOCTYPE html>
      <html>
        <head>
@@ -2980,17 +3617,16 @@ const Dashboard = () => {
        </body>
      </html>
    `);
- 
-   printWindow.document.close();
- 
-   // Wait for the copied styles and images before printing.
-   setTimeout(() => {
-     printWindow.focus();
-     printWindow.print();
-   }, 1000);
- 
- }, 500);
-   };
+
+      printWindow.document.close();
+
+      // Wait for the copied styles and images before printing.
+      setTimeout(() => {
+        printWindow.focus();
+        printWindow.print();
+      }, 1000);
+    }, 500);
+  };
 
   // export customer statement to excel
   const exportCustomerStatementToExcel = () => {
@@ -3873,8 +4509,8 @@ const Dashboard = () => {
           }
 
           .logo-wrapper {
-            width: 72px;
-            height: 72px;
+            width: 240px;
+            height: 105px;
             margin: 0 auto 10px;
             display: flex;
             align-items: center;
@@ -4355,122 +4991,123 @@ const Dashboard = () => {
 
   // greetings
 
-const getGreeting = () => {
-  const hour = new Date().getHours();
+  const getGreeting = () => {
+    const hour = new Date().getHours();
 
-  // GOOD MORNING: 5 AM - 12 PM
-  if (hour >= 5 && hour < 12) {
-    return {
-      text: "Good Morning",
-      message: "A fresh start, a new opportunity. Make today amazing!",
+    // GOOD MORNING: 5 AM - 12 PM
+    if (hour >= 5 && hour < 12) {
+      return {
+        text: "Good Morning",
+        message: "A fresh start, a new opportunity. Make today amazing!",
 
-      icon: (
-        <div className="relative flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-amber-100 via-orange-100 to-white shadow-[0_8px_0_#e8bd75,0_12px_20px_rgba(217,119,6,0.2),inset_0_2px_5px_white]">
-          {/* Sun rays */}
-          <div className="absolute h-16 w-16 rounded-full bg-[repeating-conic-gradient(from_0deg,#fbbf24_0deg_5deg,transparent_5deg_30deg)] opacity-70 [mask-image:radial-gradient(circle,transparent_0_55%,black_58%)]" />
+        icon: (
+          <div className="relative flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-amber-100 via-orange-100 to-white shadow-[0_8px_0_#e8bd75,0_12px_20px_rgba(217,119,6,0.2),inset_0_2px_5px_white]">
+            {/* Sun rays */}
+            <div className="absolute h-16 w-16 rounded-full bg-[repeating-conic-gradient(from_0deg,#fbbf24_0deg_5deg,transparent_5deg_30deg)] opacity-70 [mask-image:radial-gradient(circle,transparent_0_55%,black_58%)]" />
 
-          {/* 3D Sun */}
-          <div className="absolute top-4 h-11 w-11 rounded-full bg-gradient-to-br from-yellow-100 via-amber-400 to-orange-500 shadow-[0_5px_0_#c87913,0_8px_12px_rgba(217,119,6,0.35),inset_3px_3px_6px_rgba(255,255,255,0.9)]" />
+            {/* 3D Sun */}
+            <div className="absolute top-4 h-11 w-11 rounded-full bg-gradient-to-br from-yellow-100 via-amber-400 to-orange-500 shadow-[0_5px_0_#c87913,0_8px_12px_rgba(217,119,6,0.35),inset_3px_3px_6px_rgba(255,255,255,0.9)]" />
 
-          {/* Sun highlight */}
-          <div className="absolute left-8 top-6 h-3 w-5 rotate-[-35deg] rounded-full bg-white/70 blur-[2px]" />
+            {/* Sun highlight */}
+            <div className="absolute left-8 top-6 h-3 w-5 rotate-[-35deg] rounded-full bg-white/70 blur-[2px]" />
 
-          {/* Clouds */}
-          <div className="absolute bottom-4 left-2 z-10 h-3 w-10 rounded-full bg-gradient-to-b from-white to-slate-200 shadow-[0_3px_0_#cbd5e1,0_5px_6px_rgba(0,0,0,0.12)] before:absolute before:-top-2 before:left-2 before:h-5 before:w-5 before:rounded-full before:bg-white after:absolute after:-top-1 after:right-2 after:h-4 after:w-4 after:rounded-full after:bg-slate-100" />
+            {/* Clouds */}
+            <div className="absolute bottom-4 left-2 z-10 h-3 w-10 rounded-full bg-gradient-to-b from-white to-slate-200 shadow-[0_3px_0_#cbd5e1,0_5px_6px_rgba(0,0,0,0.12)] before:absolute before:-top-2 before:left-2 before:h-5 before:w-5 before:rounded-full before:bg-white after:absolute after:-top-1 after:right-2 after:h-4 after:w-4 after:rounded-full after:bg-slate-100" />
 
-          <div className="absolute bottom-3 right-1 z-10 h-3 w-9 rounded-full bg-gradient-to-b from-white to-slate-200 shadow-[0_3px_0_#cbd5e1] before:absolute before:-top-2 before:left-2 before:h-4 before:w-4 before:rounded-full before:bg-white" />
-        </div>
-      ),
-
-      style: "from-amber-50 via-orange-50 to-white",
-      iconBg: "bg-amber-100",
-      textColor: "text-amber-700",
-    };
-  }
-
-  // GOOD AFTERNOON: 12 PM - 5 PM
-  if (hour >= 12 && hour < 17) {
-    return {
-      text: "Good Afternoon",
-      message: "Keep the momentum going. You're doing great!",
-
-      icon: (
-        <div className="relative flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-yellow-100 via-amber-100 to-white shadow-[0_8px_0_#e5b943,0_12px_20px_rgba(202,138,4,0.2),inset_0_2px_5px_white]">
-          {/* Rays */}
-          <div className="absolute h-[68px] w-[68px] rounded-full bg-[repeating-conic-gradient(from_0deg,#facc15_0deg_6deg,transparent_6deg_30deg)] [mask-image:radial-gradient(circle,transparent_0_55%,black_58%)]" />
-
-          {/* 3D Sun */}
-          <div className="relative h-12 w-12 rounded-full bg-gradient-to-br from-yellow-100 via-yellow-400 to-amber-600 shadow-[0_6px_0_#c47b08,0_9px_14px_rgba(202,138,4,0.35),inset_3px_3px_7px_rgba(255,255,255,0.9)]">
-            <div className="absolute left-2 top-2 h-3 w-5 -rotate-45 rounded-full bg-white/75 blur-[2px]" />
-            <div className="absolute bottom-2 right-2 h-3 w-3 rounded-full bg-amber-700/10 blur-sm" />
+            <div className="absolute bottom-3 right-1 z-10 h-3 w-9 rounded-full bg-gradient-to-b from-white to-slate-200 shadow-[0_3px_0_#cbd5e1] before:absolute before:-top-2 before:left-2 before:h-4 before:w-4 before:rounded-full before:bg-white" />
           </div>
-        </div>
-      ),
+        ),
 
-      style: "from-yellow-50 via-amber-50 to-white",
-      iconBg: "bg-yellow-100",
-      textColor: "text-amber-700",
-    };
-  }
+        style: "from-amber-50 via-orange-50 to-white",
+        iconBg: "bg-amber-100",
+        textColor: "text-amber-700",
+      };
+    }
 
-  // GOOD EVENING: 5 PM - 9 PM
-  if (hour >= 17 && hour < 21) {
+    // GOOD AFTERNOON: 12 PM - 5 PM
+    if (hour >= 12 && hour < 17) {
+      return {
+        text: "Good Afternoon",
+        message: "Keep the momentum going. You're doing great!",
+
+        icon: (
+          <div className="relative flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-yellow-100 via-amber-100 to-white shadow-[0_8px_0_#e5b943,0_12px_20px_rgba(202,138,4,0.2),inset_0_2px_5px_white]">
+            {/* Rays */}
+            <div className="absolute h-[68px] w-[68px] rounded-full bg-[repeating-conic-gradient(from_0deg,#facc15_0deg_6deg,transparent_6deg_30deg)] [mask-image:radial-gradient(circle,transparent_0_55%,black_58%)]" />
+
+            {/* 3D Sun */}
+            <div className="relative h-12 w-12 rounded-full bg-gradient-to-br from-yellow-100 via-yellow-400 to-amber-600 shadow-[0_6px_0_#c47b08,0_9px_14px_rgba(202,138,4,0.35),inset_3px_3px_7px_rgba(255,255,255,0.9)]">
+              <div className="absolute left-2 top-2 h-3 w-5 -rotate-45 rounded-full bg-white/75 blur-[2px]" />
+              <div className="absolute bottom-2 right-2 h-3 w-3 rounded-full bg-amber-700/10 blur-sm" />
+            </div>
+          </div>
+        ),
+
+        style: "from-yellow-50 via-amber-50 to-white",
+        iconBg: "bg-yellow-100",
+        textColor: "text-amber-700",
+      };
+    }
+
+    // GOOD EVENING: 5 PM - 9 PM
+    if (hour >= 17 && hour < 21) {
+      return {
+        text: "Good Evening",
+        message:
+          "Take a moment to appreciate everything you've achieved today.",
+
+        icon: (
+          <div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-orange-100 via-rose-100 to-white shadow-[0_8px_0_#e7a18e,0_12px_20px_rgba(234,88,12,0.2),inset_0_2px_5px_white]">
+            {/* Sunset rays */}
+            <div className="absolute top-1 h-16 w-16 rounded-full bg-[repeating-conic-gradient(from_0deg,#fb923c_0deg_5deg,transparent_5deg_30deg)] opacity-70 [mask-image:radial-gradient(circle,transparent_0_55%,black_58%)]" />
+
+            {/* 3D Sunset */}
+            <div className="absolute top-3 h-12 w-12 rounded-full bg-gradient-to-br from-yellow-100 via-orange-400 to-rose-600 shadow-[0_5px_0_#c65b3b,0_8px_12px_rgba(234,88,12,0.3),inset_3px_3px_6px_rgba(255,255,255,0.8)]" />
+
+            {/* Sun reflection */}
+            <div className="absolute left-8 top-5 h-3 w-5 -rotate-45 rounded-full bg-white/60 blur-[2px]" />
+
+            {/* Horizon */}
+            <div className="absolute bottom-4 z-10 h-1.5 w-14 rounded-full bg-gradient-to-r from-orange-300 via-rose-400 to-orange-300 shadow-[0_3px_5px_rgba(190,75,50,0.3)]" />
+
+            {/* Clouds */}
+            <div className="absolute bottom-3 left-1 z-20 h-3 w-9 rounded-full bg-gradient-to-b from-white to-rose-100 shadow-[0_3px_0_#e6a69b] before:absolute before:-top-2 before:left-2 before:h-4 before:w-4 before:rounded-full before:bg-white" />
+
+            <div className="absolute bottom-2 right-0 z-20 h-3 w-9 rounded-full bg-gradient-to-b from-white to-rose-100 shadow-[0_3px_0_#e6a69b] before:absolute before:-top-2 before:left-2 before:h-4 before:w-4 before:rounded-full before:bg-white" />
+          </div>
+        ),
+
+        style: "from-orange-50 via-rose-50 to-white",
+        iconBg: "bg-orange-100",
+        textColor: "text-orange-700",
+      };
+    }
+
+    // GOOD NIGHT: 9 PM - 5 AM
     return {
-      text: "Good Evening",
-      message: "Take a moment to appreciate everything you've achieved today.",
+      text: "Good Night",
+      message: "The day is done. Take time to relax and recharge.",
 
       icon: (
-        <div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-orange-100 via-rose-100 to-white shadow-[0_8px_0_#e7a18e,0_12px_20px_rgba(234,88,12,0.2),inset_0_2px_5px_white]">
-          {/* Sunset rays */}
-          <div className="absolute top-1 h-16 w-16 rounded-full bg-[repeating-conic-gradient(from_0deg,#fb923c_0deg_5deg,transparent_5deg_30deg)] opacity-70 [mask-image:radial-gradient(circle,transparent_0_55%,black_58%)]" />
+        <div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-100 via-violet-100 to-white shadow-[0_8px_0_#a5a1d6,0_12px_20px_rgba(79,70,229,0.2),inset_0_2px_5px_white]">
+          {/* Moon */}
+          <div className="relative h-12 w-12 rounded-full bg-gradient-to-br from-yellow-50 via-amber-200 to-amber-400 shadow-[0_5px_0_#c18a29,0_8px_12px_rgba(217,119,6,0.25),inset_3px_3px_6px_white]">
+            {/* Crescent shadow */}
+            <div className="absolute -right-1 -top-1 h-10 w-10 rounded-full bg-gradient-to-br from-indigo-100 to-violet-100" />
+          </div>
 
-          {/* 3D Sunset */}
-          <div className="absolute top-3 h-12 w-12 rounded-full bg-gradient-to-br from-yellow-100 via-orange-400 to-rose-600 shadow-[0_5px_0_#c65b3b,0_8px_12px_rgba(234,88,12,0.3),inset_3px_3px_6px_rgba(255,255,255,0.8)]" />
-
-          {/* Sun reflection */}
-          <div className="absolute left-8 top-5 h-3 w-5 -rotate-45 rounded-full bg-white/60 blur-[2px]" />
-
-          {/* Horizon */}
-          <div className="absolute bottom-4 z-10 h-1.5 w-14 rounded-full bg-gradient-to-r from-orange-300 via-rose-400 to-orange-300 shadow-[0_3px_5px_rgba(190,75,50,0.3)]" />
-
-          {/* Clouds */}
-          <div className="absolute bottom-3 left-1 z-20 h-3 w-9 rounded-full bg-gradient-to-b from-white to-rose-100 shadow-[0_3px_0_#e6a69b] before:absolute before:-top-2 before:left-2 before:h-4 before:w-4 before:rounded-full before:bg-white" />
-
-          <div className="absolute bottom-2 right-0 z-20 h-3 w-9 rounded-full bg-gradient-to-b from-white to-rose-100 shadow-[0_3px_0_#e6a69b] before:absolute before:-top-2 before:left-2 before:h-4 before:w-4 before:rounded-full before:bg-white" />
+          {/* Stars */}
+          <div className="absolute right-4 top-3 h-2 w-2 rotate-45 rounded-sm bg-amber-400 shadow-[0_0_8px_#fbbf24]" />
+          <div className="absolute bottom-4 left-4 h-1.5 w-1.5 rotate-45 rounded-sm bg-violet-400" />
+          <div className="absolute right-5 bottom-5 h-1 w-1 rounded-full bg-indigo-400" />
         </div>
       ),
 
-      style: "from-orange-50 via-rose-50 to-white",
-      iconBg: "bg-orange-100",
-      textColor: "text-orange-700",
+      style: "from-indigo-50 via-violet-50 to-white",
+      iconBg: "bg-indigo-100",
+      textColor: "text-indigo-700",
     };
-  }
-
-  // GOOD NIGHT: 9 PM - 5 AM
-  return {
-    text: "Good Night",
-    message: "The day is done. Take time to relax and recharge.",
-
-    icon: (
-      <div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-100 via-violet-100 to-white shadow-[0_8px_0_#a5a1d6,0_12px_20px_rgba(79,70,229,0.2),inset_0_2px_5px_white]">
-        {/* Moon */}
-        <div className="relative h-12 w-12 rounded-full bg-gradient-to-br from-yellow-50 via-amber-200 to-amber-400 shadow-[0_5px_0_#c18a29,0_8px_12px_rgba(217,119,6,0.25),inset_3px_3px_6px_white]">
-          {/* Crescent shadow */}
-          <div className="absolute -right-1 -top-1 h-10 w-10 rounded-full bg-gradient-to-br from-indigo-100 to-violet-100" />
-        </div>
-
-        {/* Stars */}
-        <div className="absolute right-4 top-3 h-2 w-2 rotate-45 rounded-sm bg-amber-400 shadow-[0_0_8px_#fbbf24]" />
-        <div className="absolute bottom-4 left-4 h-1.5 w-1.5 rotate-45 rounded-sm bg-violet-400" />
-        <div className="absolute right-5 bottom-5 h-1 w-1 rounded-full bg-indigo-400" />
-      </div>
-    ),
-
-    style: "from-indigo-50 via-violet-50 to-white",
-    iconBg: "bg-indigo-100",
-    textColor: "text-indigo-700",
   };
-};
 
   const greeting = getGreeting();
 
@@ -4575,7 +5212,6 @@ const getGreeting = () => {
                 </span>
               </div>
 
-            
               <Tooltip title={userInfo?.fullname}>
                 <span className="!inline-flex">
                   <Avatar
@@ -4595,235 +5231,231 @@ const getGreeting = () => {
           </h1>
           <hr className="!mb-5 !border-slate-300" />
 
-          
-<div className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-4">
-  {balanceCards.map((item) => (
-    <div
-      key={item.currency}
-      className="group relative pt-5 transition-all duration-500 hover:-translate-y-2"
-    >
-      {/* Folder tab */}
-      <div className="absolute left-5 top-1 z-10 h-7 w-28 rounded-t-xl border border-emerald-300/80 bg-gradient-to-b from-emerald-200 to-emerald-100 shadow-[0_-3px_6px_rgba(6,78,59,0.10)]" />
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-4">
+            {balanceCards.map((item) => (
+              <div
+                key={item.currency}
+                className="group relative pt-5 transition-all duration-500 hover:-translate-y-2"
+              >
+                {/* Folder tab */}
+                <div className="absolute left-5 top-1 z-10 h-7 w-28 rounded-t-xl border border-emerald-300/80 bg-gradient-to-b from-emerald-200 to-emerald-100 shadow-[0_-3px_6px_rgba(6,78,59,0.10)]" />
 
-      {/* Folder body */}
-      <div
-        className="relative overflow-hidden rounded-2xl rounded-tl-none border border-emerald-200/80
+                {/* Folder body */}
+                <div
+                  className="relative overflow-hidden rounded-2xl rounded-tl-none border border-emerald-200/80
         bg-gradient-to-br from-emerald-100 via-teal-50 to-white
         shadow-[0_8px_0_#a7d5c5,0_14px_25px_rgba(6,78,59,0.13)]
         transition-all duration-500
         group-hover:shadow-[0_10px_0_#91c9b5,0_24px_40px_rgba(6,78,59,0.22)]"
-      >
-        {/* Background glow */}
-        <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-amber-300/20 blur-3xl transition-all duration-500 group-hover:bg-amber-300/30" />
+                >
+                  {/* Background glow */}
+                  <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-amber-300/20 blur-3xl transition-all duration-500 group-hover:bg-amber-300/30" />
 
-        {/* Folder shine */}
-        <div className="absolute left-0 top-0 h-1 w-full bg-gradient-to-r from-white via-emerald-300 to-transparent" />
+                  {/* Folder shine */}
+                  <div className="absolute left-0 top-0 h-1 w-full bg-gradient-to-r from-white via-emerald-300 to-transparent" />
 
-        <div className="relative z-10 p-5">
-          {/* Header */}
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700/70">
-                Account Overview
-              </p>
+                  <div className="relative z-10 p-5">
+                    {/* Header */}
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700/70">
+                          Account Overview
+                        </p>
 
-              <h3 className="mt-1 text-xl font-extrabold tracking-tight text-emerald-950">
-                {item.currency}
-              </h3>
+                        <h3 className="mt-1 text-xl font-extrabold tracking-tight text-emerald-950">
+                          {item.currency}
+                        </h3>
 
-              <p className="mt-1 text-xs font-medium text-emerald-800/60">
-                Available Balance
-              </p>
-            </div>
+                        <p className="mt-1 text-xs font-medium text-emerald-800/60">
+                          Available Balance
+                        </p>
+                      </div>
 
-            {/* Raised flag holder */}
-            <div
-              className="flex h-14 w-14 items-center justify-center rounded-2xl
+                      {/* Raised flag holder */}
+                      <div
+                        className="flex h-14 w-14 items-center justify-center rounded-2xl
               border border-white bg-gradient-to-br from-white to-emerald-100
               shadow-[4px_5px_10px_rgba(6,78,59,0.13),inset_1px_1px_3px_white]
               transition-transform duration-500 group-hover:rotate-6 group-hover:scale-105"
-            >
-              <ReactCountryFlag
-                countryCode={item.country?.toUpperCase()}
-                svg
-                style={{
-                  width: "32px",
-                  height: "32px",
-                  borderRadius: "5px",
-                }}
-              />
-            </div>
-          </div>
+                      >
+                        <ReactCountryFlag
+                          countryCode={item.country?.toUpperCase()}
+                          svg
+                          style={{
+                            width: "32px",
+                            height: "32px",
+                            borderRadius: "5px",
+                          }}
+                        />
+                      </div>
+                    </div>
 
-          {/* Balance panel */}
-          <div
-            className="mt-6 rounded-xl border border-white/90 bg-white/75 p-4
+                    {/* Balance panel */}
+                    <div
+                      className="mt-6 rounded-xl border border-white/90 bg-white/75 p-4
             shadow-[inset_0_2px_5px_rgba(255,255,255,0.9),0_5px_12px_rgba(6,78,59,0.07)]
             backdrop-blur-md"
-          >
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-emerald-700/50">
-              Current Account Balance
-            </p>
+                    >
+                      <p className="text-[10px] font-semibold uppercase tracking-widest text-emerald-700/50">
+                        Current Account Balance
+                      </p>
 
-            <h2
-              className={`mt-2 break-all text-2xl font-extrabold tracking-tight ${
-                Number(item.amount) < 0
-                  ? "text-rose-500"
-                  : "text-emerald-950"
-              }`}
-            >
-              {Number(item.amount || 0).toLocaleString("en-US", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}
-            </h2>
+                      <h2
+                        className={`mt-2 break-all text-2xl font-extrabold tracking-tight ${
+                          Number(item.amount) < 0
+                            ? "text-rose-500"
+                            : "text-emerald-950"
+                        }`}
+                      >
+                        {Number(item.amount || 0).toLocaleString("en-US", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
+                      </h2>
+                    </div>
+
+                    {/* Footer */}
+                    <div className="mt-5 flex items-center justify-between">
+                      <span className="text-xs font-medium text-emerald-800/60">
+                        Updated just now
+                      </span>
+
+                      <span className="flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[10px] font-bold text-amber-700 shadow-sm">
+                        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                        Active
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Gold bottom accent */}
+                  <div className="h-1.5 w-full bg-gradient-to-r from-amber-300 via-yellow-500 to-amber-200" />
+                </div>
+
+                {/* 3D bottom shadow */}
+                <div className="absolute -bottom-2 left-3 right-3 -z-10 h-5 rounded-b-2xl bg-emerald-200/60 blur-[2px]" />
+              </div>
+            ))}
           </div>
-
-          {/* Footer */}
-          <div className="mt-5 flex items-center justify-between">
-            <span className="text-xs font-medium text-emerald-800/60">
-              Updated just now
-            </span>
-
-            <span className="flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[10px] font-bold text-amber-700 shadow-sm">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-              Active
-            </span>
-          </div>
-        </div>
-
-        {/* Gold bottom accent */}
-        <div className="h-1.5 w-full bg-gradient-to-r from-amber-300 via-yellow-500 to-amber-200" />
-      </div>
-
-      {/* 3D bottom shadow */}
-      <div className="absolute -bottom-2 left-3 right-3 -z-10 h-5 rounded-b-2xl bg-emerald-200/60 blur-[2px]" />
-    </div>
-  ))}
-</div>
-
 
           <h1 className="!text-2xl !font-bold !text-slate-800 mb-3 mt-6">
             Vault Available Balance
           </h1>
           <hr className="!mb-5 !border-slate-300" />
-       
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-4">
-          {vaultBalanceCards.map((item) => (
-            <div
-              key={item.currency}
-              className="group relative pt-5 transition-all duration-500 hover:-translate-y-2"
-            >
-              {/* Folder tab */}
-              <div className="absolute left-5 top-1 z-10 h-7 w-28 rounded-t-xl border border-blue-200 bg-gradient-to-b from-blue-200 to-blue-100 shadow-[0_-3px_5px_rgba(30,64,175,0.08)]" />
 
-              {/* Folder body */}
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-4">
+            {vaultBalanceCards.map((item) => (
               <div
-                className="relative overflow-hidden rounded-2xl rounded-tl-none border border-blue-200/80
+                key={item.currency}
+                className="group relative pt-5 transition-all duration-500 hover:-translate-y-2"
+              >
+                {/* Folder tab */}
+                <div className="absolute left-5 top-1 z-10 h-7 w-28 rounded-t-xl border border-blue-200 bg-gradient-to-b from-blue-200 to-blue-100 shadow-[0_-3px_5px_rgba(30,64,175,0.08)]" />
+
+                {/* Folder body */}
+                <div
+                  className="relative overflow-hidden rounded-2xl rounded-tl-none border border-blue-200/80
                 bg-gradient-to-br from-blue-100 via-blue-50 to-white
                 shadow-[0_8px_0_#cbdcf5,0_14px_25px_rgba(30,64,175,0.13)]
                 transition-all duration-500
                 group-hover:shadow-[0_10px_0_#b8cff0,0_24px_40px_rgba(30,64,175,0.22)]"
-              >
-                {/* Glossy background */}
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/80 via-transparent to-blue-200/30" />
+                >
+                  {/* Glossy background */}
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/80 via-transparent to-blue-200/30" />
 
-                {/* Decorative glow */}
-                <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-blue-400/20 blur-3xl transition-all duration-500 group-hover:bg-blue-400/30" />
+                  {/* Decorative glow */}
+                  <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-blue-400/20 blur-3xl transition-all duration-500 group-hover:bg-blue-400/30" />
 
-                {/* Folder shine */}
-                <div className="absolute left-0 top-0 h-1 w-full bg-gradient-to-r from-white via-blue-300 to-transparent" />
+                  {/* Folder shine */}
+                  <div className="absolute left-0 top-0 h-1 w-full bg-gradient-to-r from-white via-blue-300 to-transparent" />
 
-                <div className="relative z-10 p-5">
+                  <div className="relative z-10 p-5">
+                    {/* Header */}
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-500">
+                          Secure Storage
+                        </p>
 
-                  {/* Header */}
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-500">
-                        Secure Storage
-                      </p>
+                        <h3 className="mt-1 text-xl font-extrabold tracking-tight text-slate-800">
+                          {item.currency}
+                        </h3>
 
-                      <h3 className="mt-1 text-xl font-extrabold tracking-tight text-slate-800">
-                        {item.currency}
-                      </h3>
+                        <p className="mt-1 text-xs font-medium text-slate-500">
+                          Vault Balance
+                        </p>
+                      </div>
 
-                      <p className="mt-1 text-xs font-medium text-slate-500">
-                        Vault Balance
-                      </p>
-                    </div>
-
-                    {/* Raised flag holder */}
-                    <div
-                      className="flex h-14 w-14 items-center justify-center rounded-2xl
+                      {/* Raised flag holder */}
+                      <div
+                        className="flex h-14 w-14 items-center justify-center rounded-2xl
                       border border-white bg-gradient-to-br from-white to-blue-100
                       shadow-[4px_5px_10px_rgba(30,64,175,0.15),inset_1px_1px_3px_white]
                       transition-transform duration-500 group-hover:rotate-6 group-hover:scale-105"
-                    >
-                      <ReactCountryFlag
-                        countryCode={item.country?.toUpperCase()}
-                        svg
-                        style={{
-                          width: "32px",
-                          height: "32px",
-                          borderRadius: "5px",
-                        }}
-                      />
+                      >
+                        <ReactCountryFlag
+                          countryCode={item.country?.toUpperCase()}
+                          svg
+                          style={{
+                            width: "32px",
+                            height: "32px",
+                            borderRadius: "5px",
+                          }}
+                        />
+                      </div>
                     </div>
-                  </div>
 
-                  {/* Balance panel */}
-                  <div
-                    className="mt-6 rounded-xl border border-white/90 bg-white/70 p-4
+                    {/* Balance panel */}
+                    <div
+                      className="mt-6 rounded-xl border border-white/90 bg-white/70 p-4
                     shadow-[inset_0_2px_5px_rgba(255,255,255,0.9),0_5px_12px_rgba(30,64,175,0.07)]
                     backdrop-blur-md"
-                  >
-                    <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
-                      Available Balance
-                    </p>
-
-                    <h2
-                      className={`mt-2 break-all text-2xl font-extrabold tracking-tight ${
-                        Number(item.amount) < 0
-                          ? "text-rose-500"
-                          : "text-slate-800"
-                      }`}
                     >
-                      {Number(item.amount || 0).toLocaleString("en-US", {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
-                    </h2>
-                  </div>
+                      <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+                        Available Balance
+                      </p>
 
-                  {/* Footer */}
-                  <div className="mt-5 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="relative flex h-2.5 w-2.5">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-50" />
-                        <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
-                      </span>
-
-                      <span className="text-xs font-semibold text-slate-600">
-                        Active Vault
-                      </span>
+                      <h2
+                        className={`mt-2 break-all text-2xl font-extrabold tracking-tight ${
+                          Number(item.amount) < 0
+                            ? "text-rose-500"
+                            : "text-slate-800"
+                        }`}
+                      >
+                        {Number(item.amount || 0).toLocaleString("en-US", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
+                      </h2>
                     </div>
 
-                    <span className="rounded-full border border-blue-100 bg-white/80 px-3 py-1 text-[10px] font-semibold text-blue-500 shadow-sm">
-                      {item.currency}
-                    </span>
+                    {/* Footer */}
+                    <div className="mt-5 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="relative flex h-2.5 w-2.5">
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-50" />
+                          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                        </span>
+
+                        <span className="text-xs font-semibold text-slate-600">
+                          Active Vault
+                        </span>
+                      </div>
+
+                      <span className="rounded-full border border-blue-100 bg-white/80 px-3 py-1 text-[10px] font-semibold text-blue-500 shadow-sm">
+                        {item.currency}
+                      </span>
+                    </div>
                   </div>
+
+                  {/* Bottom folder edge */}
+                  <div className="h-1.5 w-full bg-gradient-to-r from-blue-400 via-cyan-400 to-indigo-500" />
                 </div>
 
-                {/* Bottom folder edge */}
-                <div className="h-1.5 w-full bg-gradient-to-r from-blue-400 via-cyan-400 to-indigo-500" />
+                {/* 3D bottom shadow layer */}
+                <div className="absolute -bottom-2 left-3 right-3 -z-10 h-5 rounded-b-2xl bg-blue-200/60 blur-[2px]" />
               </div>
-
-              {/* 3D bottom shadow layer */}
-              <div className="absolute -bottom-2 left-3 right-3 -z-10 h-5 rounded-b-2xl bg-blue-200/60 blur-[2px]" />
-            </div>
-          ))}
-        </div>
-
+            ))}
+          </div>
 
           {/* REPORTS */}
 
@@ -5095,248 +5727,339 @@ const getGreeting = () => {
             </div>
           </div>
 
-
           {/* RECENT TRANSACTIONS */}
 
-          
-<div className="!mt-8 !w-full !min-w-0 !overflow-hidden !rounded-[24px] !border !border-slate-200/80 !bg-white !shadow-[0_12px_35px_rgba(15,23,42,0.07)]">
+          <div className="!mt-8 !w-full !min-w-0 !overflow-hidden !rounded-[24px] !border !border-slate-200/80 !bg-white !shadow-[0_12px_35px_rgba(15,23,42,0.07)]">
+            {/* ================= HEADER ================= */}
+            <div className="!relative !overflow-hidden !border-b !border-slate-100 !bg-gradient-to-r !from-slate-50 !via-white !to-blue-50 !px-5 !py-6 sm:!px-8 sm:!py-7">
+              <div className="!absolute !-right-10 !-top-16 !h-48 !w-48 !rounded-full !bg-blue-200/30 !blur-3xl" />
 
-  {/* ================= HEADER ================= */}
-  <div className="!relative !overflow-hidden !border-b !border-slate-100 !bg-gradient-to-r !from-slate-50 !via-white !to-blue-50 !px-5 !py-6 sm:!px-8 sm:!py-7">
-    <div className="!absolute !-right-10 !-top-16 !h-48 !w-48 !rounded-full !bg-blue-200/30 !blur-3xl" />
+              <div className="!relative !z-10 !flex !items-center !gap-3">
+                <div className="!flex !h-12 !w-12 !shrink-0 !items-center !justify-center !rounded-2xl !border !border-blue-100 !bg-gradient-to-br !from-white !to-blue-100 !text-blue-600 !shadow-[0_5px_12px_rgba(37,99,235,0.13)]">
+                  <HistoryOutlined className="!text-2xl" />
+                </div>
 
-    <div className="!relative !z-10 !flex !items-center !gap-3">
-      <div className="!flex !h-12 !w-12 !shrink-0 !items-center !justify-center !rounded-2xl !border !border-blue-100 !bg-gradient-to-br !from-white !to-blue-100 !text-blue-600 !shadow-[0_5px_12px_rgba(37,99,235,0.13)]">
-        <HistoryOutlined className="!text-2xl" />
-      </div>
+                <div className="!min-w-0">
+                  <h2 className="!text-xl !font-extrabold !tracking-tight !text-slate-800 sm:!text-2xl">
+                    Transaction History
+                  </h2>
 
-      <div className="!min-w-0">
-        <h2 className="!text-xl !font-extrabold !tracking-tight !text-slate-800 sm:!text-2xl">
-          Transaction History
-        </h2>
+                  <p className="!mt-1 !text-xs !text-slate-500 sm:!text-sm">
+                    Search, filter and manage all customer transactions.
+                  </p>
+                </div>
+              </div>
+            </div>
 
-        <p className="!mt-1 !text-xs !text-slate-500 sm:!text-sm">
-          Search, filter and manage all customer transactions.
-        </p>
-      </div>
+            {/* ================= MAIN CONTENT ================= */}
+            <div className="!w-full !min-w-0 !p-4 sm:!p-6 lg:!p-8">
+                
+{/* ================= SEARCH & FILTERS ================= */}
+<div className="!mb-5 !w-full !rounded-xl !border !border-slate-200 !bg-white !p-3 !shadow-sm sm:!p-4">
+
+  {/* Header */}
+  <div className="!mb-3 !flex !items-center !gap-2">
+    <div className="!flex !h-8 !w-8 !shrink-0 !items-center !justify-center !rounded-lg !bg-blue-50 !text-blue-600">
+      <SearchOutlined />
+    </div>
+
+    <div>
+      <h3 className="!text-sm !font-bold !text-slate-800">
+        Search & Filters
+      </h3>
+      <p className="!text-xs !text-slate-400">
+        Filter and export your reports
+      </p>
     </div>
   </div>
 
-  {/* ================= MAIN CONTENT ================= */}
-  <div className="!w-full !min-w-0 !p-4 sm:!p-6 lg:!p-8">
-
-    {/* ================= SEARCH & FILTERS ================= */}
-    <div className="!mb-7 !w-full !rounded-2xl !border !border-slate-200 !bg-gradient-to-br !from-slate-50 !to-white !p-4 !shadow-sm sm:!p-5">
-
-      {/* Section heading */}
-      <div className="!mb-4 !flex !items-center !gap-2">
-        <div className="!flex !h-8 !w-8 !shrink-0 !items-center !justify-center !rounded-lg !bg-blue-100 !text-blue-600">
-          <SearchOutlined />
-        </div>
-
-        <h3 className="!text-sm !font-bold !text-slate-700">
-          Search & Filters
-        </h3>
-      </div>
-
-      {/* Responsive filter grid */}
-      <div className="!grid !grid-cols-1 !gap-3 sm:!grid-cols-2 xl:!grid-cols-4">
-
-        {/* Search */}
-        <div className="!min-w-0 sm:!col-span-2 xl:!col-span-1">
-          <Input
-            placeholder="Search customer, account or transaction..."
-            prefix={<SearchOutlined className="!text-slate-400" />}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="!h-12 !w-full !rounded-xl !border-slate-200 hover:!border-blue-400 focus:!border-blue-500"
-          />
-        </div>
-
-        {/* From Date */}
-        <div className="!min-w-0">
-          <DatePicker
-            placeholder="From Date"
-            onChange={setFromDate}
-            className="!h-12 !w-full !rounded-xl !border-slate-200 hover:!border-blue-400"
-          />
-        </div>
-
-        {/* To Date */}
-        <div className="!min-w-0">
-          <DatePicker
-            placeholder="To Date"
-            onChange={setToDate}
-            className="!h-12 !w-full !rounded-xl !border-slate-200 hover:!border-blue-400"
-          />
-        </div>
-
-        {/* Currency */}
-        <div className="!min-w-0">
-          <Select
-            placeholder="Select Currency"
-            allowClear
-            value={currency}
-            onChange={setCurrency}
-            className="!h-12 !w-full"
-            options={(currencies || []).map((item) => ({
-              label: item.currency,
-              value: item.currency,
-            }))}
-          />
-        </div>
-
-      </div>
-
-      {/* Action buttons */}
-      <div className="!mt-5 !grid !grid-cols-1 !gap-3 !border-t !border-slate-200 !pt-5 sm:!grid-cols-2">
-
-        {/* Print */}
-        <Button
-          type="primary"
-          size="large"
-          block
-          onClick={() => {
-            printTransactions();
-            resetStatementForm();
-          }}
-          icon={<PrinterOutlined />}
-          className="!h-12 !w-full !rounded-xl !border-0 !bg-gradient-to-r !from-blue-600 !to-indigo-600 !font-semibold !shadow-[0_5px_12px_rgba(37,99,235,0.2)] hover:!from-blue-700 hover:!to-indigo-700"
-        >
-          Print Statement
-        </Button>
-
-        {/* Excel */}
-        <Button
-          size="large"
-          block
-          onClick={() => {
-            exportTransactionsToExcel();
-            resetStatementForm();
-          }}
-          icon={<FileExcelOutlined className="!text-emerald-600" />}
-          className="!h-12 !w-full !rounded-xl !border !border-emerald-200 !bg-emerald-50 !font-semibold !text-emerald-700 hover:!border-emerald-400 hover:!bg-emerald-100"
-        >
-          Export to Excel
-        </Button>
-
-      </div>
+  {/* Report Type */}
+  <div className="!mb-3 !rounded-lg !border !border-slate-100 !bg-slate-50 !px-3 !py-2">
+    <div className="!mb-2 !text-xs !font-semibold !text-slate-500">
+      SELECT REPORT TYPE
     </div>
 
-    {/* ================= TABS ================= */}
-    <div className="!mb-6 !w-full !min-w-0 !overflow-hidden !rounded-2xl !border !border-slate-200 !bg-white !px-3 !pt-3 !shadow-sm">
+    <Radio.Group
+      value={reportType}
+      onChange={(e) => setReportType(e.target.value)}
+      className="!flex !flex-wrap !gap-x-4 !gap-y-2"
+    >
+      <Radio value="transaction">Transaction</Radio>
+      <Radio value="transfer">Transfer</Radio>
+      <Radio value="exchange">Exchange</Radio>
+      <Radio value="editRequest">Edit Request</Radio>
+    </Radio.Group>
+  </div>
 
-      <div className="!overflow-x-auto">
-        <Tabs
-          className="!mb-0"
-          activeKey={activeTab}
-          onChange={setActiveTab}
-          items={[
-            {
-              key: "transaction",
-              label: (
-                <span className="!whitespace-nowrap !text-xs !font-semibold sm:!text-sm">
-                  Transactions (
-                  {transactions.filter(
-                    (t) => t.transaction === "transaction" && isEditedTransaction(t),
-                  ).length}
-                  )
-                </span>
-              ),
-            },
-            {
-              key: "transfer",
-              label: (
-                <span className="!whitespace-nowrap !text-xs !font-semibold sm:!text-sm">
-                  Transfers (
-                  {transactions.filter(
-                    (t) => t.transaction === "transfer" && isEditedTransaction(t),
-                  ).length}
-                  )
-                </span>
-              ),
-            },
-            {
-              key: "exchange",
-              label: (
-                <span className="!whitespace-nowrap !text-xs !font-semibold sm:!text-sm">
-                  Exchanges (
-                  {transactions.filter(
-                    (t) => t.transaction === "exchange" && isEditedTransaction(t),
-                  ).length}
-                  )
-                </span>
-              ),
-            },
-          ]}
-        />
-      </div>
+  {/* Filter Fields */}
+  <div className="!grid !grid-cols-1 !gap-2 sm:!grid-cols-2 xl:!grid-cols-4">
+
+    {/* Search */}
+    <div className="!min-w-0">
+      <Input
+        placeholder="Search customer, account or transaction..."
+        prefix={<SearchOutlined className="!text-slate-400" />}
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        className="!h-9 !w-full !rounded-lg !border-slate-200 !bg-white !text-sm !shadow-sm hover:!border-blue-400 focus:!border-blue-500"
+      />
     </div>
 
-    {/* ================= TABLE ================= */}
-    <div className="!mb-10 !w-full !min-w-0 !overflow-hidden !rounded-2xl !border !border-slate-200 !bg-white !shadow-[0_5px_20px_rgba(15,23,42,0.04)]">
-
-      {/* Table heading */}
-      <div className="!flex !flex-wrap !items-center !justify-between !gap-3 !border-b !border-slate-100 !bg-slate-50/80 !px-4 !py-4 sm:!px-5">
-        <div>
-          <h3 className="!text-sm !font-bold !text-slate-800">
-            Transaction Records
-          </h3>
-
-          <p className="!mt-1 !text-xs !text-slate-500">
-            Review edited transaction records. Pass, delete, or print each record.
-          </p>
-        </div>
-
-        <div className="!flex !flex-wrap !items-center !gap-2">
-          <span className="!rounded-full !border !border-blue-100 !bg-blue-50 !px-3 !py-1.5 !text-xs !font-bold !text-blue-700">
-            {filteredTransactions.length} Records
-          </span>
-        </div>
-      </div>
-
-      {/* Existing table */}
-      <div className="!w-full !overflow-x-auto">
-        <Table
-          columns={columns}
-          dataSource={filteredTransactions}
-          rowKey="_id"
-          locale={{
-            emptyText: (
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description={
-                  <div className="py-2">
-                    <h3 className="text-lg font-semibold text-rose-700">
-                      {search
-                        ? "No Results Found"
-                        : "No Data Available"}
-                    </h3>
-
-                    <p className="mt-1 text-sm text-gray-500">
-                      {search
-                        ? `No customer, account, or transaction matches "${search}".`
-                        : "There are no records to display."}
-                    </p>
-                  </div>
-                }
-              />
-            ),
-          }}
-          pagination={{
-            pageSize: 8,
-            showSizeChanger: false,
-            responsive: true,
-          }}
-          scroll={{ x: 1200 }}
-          className="custom-light-table"
-        />
-      </div>
+    {/* From Date */}
+    <div className="!min-w-0">
+      <DatePicker
+        placeholder="From Date"
+        value={fromDate}
+        onChange={setFromDate}
+        className="!h-9 !w-full !rounded-lg !border-slate-200 !bg-white !text-sm !shadow-sm hover:!border-blue-400"
+      />
     </div>
 
+    {/* To Date */}
+    <div className="!min-w-0">
+      <DatePicker
+        placeholder="To Date"
+        value={toDate}
+        onChange={setToDate}
+        className="!h-9 !w-full !rounded-lg !border-slate-200 !bg-white !text-sm !shadow-sm hover:!border-blue-400"
+      />
+    </div>
+
+    {/* Currency */}
+    <div className="!min-w-0">
+      <Select
+        placeholder="Select Currency"
+        allowClear
+        value={currency}
+        onChange={setCurrency}
+        className="!h-9 !w-full !text-sm [&_.ant-select-selector]:!h-9 [&_.ant-select-selector]:!rounded-lg [&_.ant-select-selector]:!border-slate-200 [&_.ant-select-selector]:!shadow-sm"
+        options={(currencies || []).map((item) => ({
+          label: item.currency,
+          value: item.currency,
+        }))}
+      />
+    </div>
+  </div>
+
+  {/* Action Buttons */}
+  <div className="!mt-3 !grid !grid-cols-1 !gap-2 !border-t !border-slate-100 !pt-3 sm:!grid-cols-2">
+
+    {/* Print */}
+    <Button
+      type="primary"
+      size="middle"
+      block
+      onClick={() => {
+        if (reportType === "editRequest") {
+          printEditRequestReport();
+        } else {
+          printTransactions();
+          resetStatementForm();
+        }
+      }}
+      icon={<PrinterOutlined />}
+      className="!h-9 !w-full !rounded-lg !border-0 !bg-blue-600 !text-sm !font-semibold !text-white !shadow-sm transition-all hover:!bg-blue-700 hover:!shadow-md active:!scale-[0.99]"
+    >
+      Print Statement
+    </Button>
+
+    {/* Excel */}
+    <Button
+      size="middle"
+      block
+      onClick={() => {
+        if (reportType === "editRequest") {
+          exportEditRequestReportToExcel();
+        } else {
+          exportTransactionsToExcel();
+          resetStatementForm();
+        }
+      }}
+      icon={<FileExcelOutlined />}
+      className="!h-9 !w-full !rounded-lg !border !border-emerald-200 !bg-emerald-50 !text-sm !font-semibold !text-emerald-700 !shadow-sm transition-all hover:!border-emerald-300 hover:!bg-emerald-100 active:!scale-[0.99]"
+    >
+      Export to Excel
+    </Button>
   </div>
 </div>
 
+              {/* ================= TABS ================= */}
+              <div className="!mb-6 !w-full !min-w-0 !overflow-hidden !rounded-2xl !border !border-slate-200 !bg-white !px-3 !pt-3 !shadow-sm">
+                <div className="!overflow-x-auto">
+                  <Tabs
+                    className="!mb-0"
+                    activeKey={activeTab}
+                    onChange={setActiveTab}
+                    items={[
+                      {
+                        key: "transaction",
+                        label: (
+                          <span className="!whitespace-nowrap !text-xs !font-semibold sm:!text-sm">
+                            Transactions (
+                            {
+                              transactions.filter(
+                                (t) =>
+                                  t.transaction === "transaction" &&
+                                  isEditedTransaction(t),
+                              ).length
+                            }
+                            )
+                          </span>
+                        ),
+                      },
+                      {
+                        key: "transfer",
+                        label: (
+                          <span className="!whitespace-nowrap !text-xs !font-semibold sm:!text-sm">
+                            Transfers (
+                            {
+                              transactions.filter(
+                                (t) =>
+                                  t.transaction === "transfer" &&
+                                  isEditedTransaction(t),
+                              ).length
+                            }
+                            )
+                          </span>
+                        ),
+                      },
+                      {
+                        key: "exchange",
+                        label: (
+                          <span className="!whitespace-nowrap !text-xs !font-semibold sm:!text-sm">
+                            Exchanges (
+                            {
+                              transactions.filter(
+                                (t) =>
+                                  t.transaction === "exchange" &&
+                                  isEditedTransaction(t),
+                              ).length
+                            }
+                            )
+                          </span>
+                        ),
+                      },
+                      {
+                        key: "editRequests",
+                        label: (
+                          <span className="!whitespace-nowrap !text-xs !font-semibold sm:!text-sm">
+                            Pending Edit Requests{" "}
+                            <span className="font-bold !text-red-600">
+                              ({editRequests.length})
+                            </span>
+                          </span>
+                        ),
+                      },
+                    ]}
+                  />
+                </div>
+              </div>
+
+              {/* ================= TABLE ================= */}
+              {activeTab !== "editRequests" && (
+                <>
+                  <div className="!mb-10 !w-full !min-w-0 !overflow-hidden !rounded-2xl !border !border-slate-200 !bg-white !shadow-[0_5px_20px_rgba(15,23,42,0.04)]">
+                    {/* Table heading */}
+                    <div className="!flex !flex-wrap !items-center !justify-between !gap-3 !border-b !border-slate-100 !bg-slate-50/80 !px-4 !py-4 sm:!px-5">
+                      <div>
+                        <h3 className="!text-sm !font-bold !text-slate-800">
+                          Transaction Records
+                        </h3>
+
+                        <p className="!mt-1 !text-xs !text-slate-500">
+                          Review edited transaction records. Pass, delete, or
+                          print each record.
+                        </p>
+                      </div>
+
+                      <div className="!flex !flex-wrap !items-center !gap-2">
+                        <span className="!rounded-full !border !border-blue-100 !bg-blue-50 !px-3 !py-1.5 !text-xs !font-bold !text-blue-700">
+                          {filteredTransactions.length} Records
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Existing table */}
+                    <div className="!w-full !overflow-x-auto">
+                      <Table
+                        columns={columns}
+                        dataSource={filteredTransactions}
+                        rowKey="_id"
+                        locale={{
+                          emptyText: (
+                            <Empty
+                              image={Empty.PRESENTED_IMAGE_SIMPLE}
+                              description={
+                                <div className="py-2">
+                                  <h3 className="text-lg font-semibold text-rose-700">
+                                    {search
+                                      ? "No Results Found"
+                                      : "No Data Available"}
+                                  </h3>
+
+                                  <p className="mt-1 text-sm text-gray-500">
+                                    {search
+                                      ? `No customer, account, or transaction matches "${search}".`
+                                      : "There are no records to display."}
+                                  </p>
+                                </div>
+                              }
+                            />
+                          ),
+                        }}
+                        pagination={{
+                          pageSize: 8,
+                          showSizeChanger: false,
+                          responsive: true,
+                        }}
+                        scroll={{ x: 1200 }}
+                        className="custom-light-table"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* ================= PENDING EDIT REQUESTS ================= */}
+              {activeTab === "editRequests" && (
+                <div className="!mb-10 !w-full !min-w-0 !overflow-hidden !rounded-2xl !border !border-slate-200 !bg-white !shadow-[0_5px_20px_rgba(15,23,42,0.04)]">
+                  <div className="!flex !flex-wrap !items-center !justify-between !gap-3 !border-b !border-slate-100 !bg-slate-50/80 !px-4 !py-4 sm:!px-5">
+                    <div>
+                      <h3 className="!text-sm !font-bold !text-slate-800">
+                        Pending Edit Requests
+                      </h3>
+                      <p className="!mt-1 !text-xs !text-slate-500">
+                        Review transaction changes submitted for Power approval.
+                      </p>
+                    </div>
+
+                    <span className="!rounded-full !border !border-amber-100 !bg-amber-50 !px-3 !py-1.5 !text-xs !font-bold !text-amber-700">
+                      {editRequests.length} Pending
+                    </span>
+                  </div>
+
+                  <div className="!w-full !overflow-x-auto">
+                    <Table
+                      columns={editRequestColumns}
+                      dataSource={editRequests}
+                      rowKey="_id"
+                      loading={editRequestsLoading}
+                      pagination={{
+                        pageSize: 8,
+                        showSizeChanger: false,
+                        responsive: true,
+                      }}
+                      scroll={{ x: 800 }}
+                      locale={{
+                        emptyText: "No pending edit requests",
+                      }}
+                      className="custom-light-table"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
         </Content>
       </Layout>
 
@@ -5517,6 +6240,355 @@ const getGreeting = () => {
           </div>
         </div>
       </Modal>
+
+      {/* Edit Request Details Modal */}
+
+      <Modal
+        title={null}
+        open={editRequestModalOpen}
+        onCancel={() => {
+          setEditRequestModalOpen(false);
+          setSelectedEditRequest(null);
+        }}
+        footer={[
+          <Button
+            key="close"
+            onClick={() => {
+              setEditRequestModalOpen(false);
+              setSelectedEditRequest(null);
+            }}
+            disabled={editRequestActionLoading}
+          >
+            Close
+          </Button>,
+          <Button
+            key="reject"
+            danger
+            onClick={() => {
+              if (!selectedEditRequest?._id) {
+                message.error("Please select an edit request first.");
+                return;
+              }
+
+              setRejectionReason("");
+              setRejectReasonModalOpen(true);
+            }}
+            disabled={editRequestActionLoading || !selectedEditRequest?._id}
+          >
+            Reject
+          </Button>,
+          <Button
+            key="approve"
+            type="primary"
+            loading={editRequestActionLoading}
+            onClick={handleApproveEditRequest}
+          >
+            Approve
+          </Button>,
+        ]}
+        width="min(1100px, 96vw)"
+        centered
+        className="edit-request-modal"
+        styles={{
+          content: {
+            borderRadius: 14,
+            overflow: "hidden",
+          },
+          header: {
+            display: "none",
+          },
+          body: {
+            padding: "12px 16px",
+            maxHeight: "calc(100dvh - 125px)",
+            overflowY: "auto",
+            overflowX: "hidden",
+          },
+          footer: {
+            padding: "10px 16px",
+            marginTop: 0,
+            borderTop: "1px solid #e5e7eb",
+          },
+        }}
+      >
+        {selectedEditRequest &&
+          (() => {
+            const originals = selectedEditRequest.originalTransactions || [];
+            const proposals = selectedEditRequest.proposedTransactions || [];
+
+            return (
+              <div className="space-y-3">
+                {/* Compact Header */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-900 px-4 py-3 text-white">
+                  <div className="min-w-0">
+                    <h2 className="text-base font-bold">Edit Request Review</h2>
+                    <p className="mt-0.5 break-all text-xs text-slate-300">
+                      {selectedEditRequest.transactionId || "-"}
+                    </p>
+                  </div>
+
+                  <Tag color="gold" className="m-0 rounded-full">
+                    Pending Review
+                  </Tag>
+                </div>
+
+                {/* Request Information */}
+                <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+                  {[
+                    {
+                      label: "Requested By",
+                      value: selectedEditRequest.user,
+                    },
+                    {
+                      label: "Branch",
+                      value: selectedEditRequest.branch,
+                    },
+                    {
+                      label: "Requested On",
+                      value: selectedEditRequest.createdAt
+                        ? dayjs(selectedEditRequest.createdAt).format(
+                            "DD-MM-YYYY HH:mm",
+                          )
+                        : "-",
+                    },
+                    {
+                      label: "Transaction ID",
+                      value: selectedEditRequest.transactionId,
+                    },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"
+                    >
+                      <div className="text-[11px] font-medium text-slate-500">
+                        {item.label}
+                      </div>
+                      <div className="mt-1 break-words text-xs font-semibold text-slate-800">
+                        {item.value || "-"}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Comparison Heading */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-800">
+                      Transaction Comparison
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      Changes are highlighted in green.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-3 text-[11px] text-slate-600">
+                    <span className="flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-full bg-slate-400" />
+                      Original
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                      Proposed
+                    </span>
+                  </div>
+                </div>
+
+                {/* Transaction Cards */}
+                {originals.length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-slate-300 p-5 text-center text-sm text-slate-500">
+                    No original transaction data found.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {originals.map((original, index) => {
+                      const proposed = proposals[index] || {};
+
+                      const fields = [
+                        {
+                          label: "Customer",
+                          original: original.fullname,
+                          proposed: proposed.fullname,
+                        },
+                        {
+                          label: "Account No.",
+                          original: original.accountNo,
+                          proposed: proposed.accountNo,
+                        },
+                        {
+                          label: "Transaction Type",
+                          original: original.transactionType,
+                          proposed: proposed.transactionType,
+                        },
+                        {
+                          label: "Amount",
+                          original: `${original.currency || ""} ${Number(
+                            original.amount || 0,
+                          ).toLocaleString()}`,
+                          proposed: `${proposed.currency || ""} ${Number(
+                            proposed.amount || 0,
+                          ).toLocaleString()}`,
+                        },
+                        {
+                          label: "Commission",
+                          original: Number(
+                            original.comission || 0,
+                          ).toLocaleString(),
+                          proposed: Number(
+                            proposed.comission || 0,
+                          ).toLocaleString(),
+                        },
+                        {
+                          label: "Exchange Rate",
+                          original: original.exchangeRate ?? "-",
+                          proposed: proposed.exchangeRate ?? "-",
+                        },
+                        {
+                          label: "Exchanged Amount",
+                          original:
+                            original.finalAmount == null
+                              ? "-"
+                              : `${original.exdCurrency || ""} ${Number(
+                                  original.finalAmount,
+                                ).toLocaleString()}`,
+                          proposed:
+                            proposed.finalAmount == null
+                              ? "-"
+                              : `${proposed.exdCurrency || ""} ${Number(
+                                  proposed.finalAmount,
+                                ).toLocaleString()}`,
+                        },
+                        {
+                          label: "Details",
+                          original: original.details || "-",
+                          proposed: proposed.details || "-",
+                        },
+                      ];
+
+                      return (
+                        <div
+                          key={original._id || index}
+                          className="overflow-hidden rounded-lg border border-slate-200 bg-white"
+                        >
+                          <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-2">
+                            <span className="text-xs font-bold text-slate-700">
+                              Transaction {index + 1}
+                            </span>
+                            <span className="text-[10px] text-slate-400">
+                              Original vs Proposed
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-2 p-2 sm:grid-cols-2">
+                            {/* Original */}
+                            <div className="min-w-0 rounded-md border border-slate-200 bg-slate-50 p-2">
+                              <div className="mb-1.5 flex items-center gap-1.5">
+                                <span className="h-2 w-2 rounded-full bg-slate-400" />
+                                <span className="text-xs font-bold text-slate-700">
+                                  Original
+                                </span>
+                              </div>
+
+                              <div className="space-y-0">
+                                {fields.map((field) => (
+                                  <div
+                                    key={field.label}
+                                    className="flex min-w-0 items-start justify-between gap-2 border-b border-slate-200/70 py-1 last:border-0"
+                                  >
+                                    <span className="shrink-0 text-[10px] text-slate-500">
+                                      {field.label}
+                                    </span>
+                                    <span className="min-w-0 break-words text-right text-[11px] font-medium text-slate-800">
+                                      {field.original ?? "-"}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Proposed */}
+                            <div className="min-w-0 rounded-md border border-emerald-200 bg-emerald-50/40 p-2">
+                              <div className="mb-1.5 flex items-center gap-1.5">
+                                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                                <span className="text-xs font-bold text-emerald-800">
+                                  Proposed
+                                </span>
+                              </div>
+
+                              <div className="space-y-0">
+                                {fields.map((field) => {
+                                  const changed =
+                                    String(field.original ?? "-") !==
+                                    String(field.proposed ?? "-");
+
+                                  return (
+                                    <div
+                                      key={field.label}
+                                      className="flex min-w-0 items-start justify-between gap-2 border-b border-emerald-200/60 py-1 last:border-0"
+                                    >
+                                      <span className="shrink-0 text-[10px] text-slate-500">
+                                        {field.label}
+                                      </span>
+
+                                      <span
+                                        className={`min-w-0 break-words text-right text-[11px] font-semibold ${
+                                          changed
+                                            ? "text-emerald-700"
+                                            : "text-slate-800"
+                                        }`}
+                                      >
+                                        {field.proposed ?? "-"}
+                                        {changed && (
+                                          <span className="ml-1 inline-block rounded bg-emerald-100 px-1 py-0.5 text-[9px] font-bold text-emerald-700">
+                                            Changed
+                                          </span>
+                                        )}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+      </Modal>
+
+      {/* Reject Reason Modal */}
+      <Modal
+        title="Reject Edit Request"
+        open={rejectReasonModalOpen}
+        onCancel={() => {
+          setRejectReasonModalOpen(false);
+          setRejectionReason("");
+        }}
+        onOk={handleRejectEditRequest}
+        okText="Reject Request"
+        okButtonProps={{
+          danger: true,
+          loading: editRequestActionLoading,
+        }}
+        cancelButtonProps={{
+          disabled: editRequestActionLoading,
+        }}
+      >
+        <p className="mb-2">
+          Please provide a reason for rejecting this edit request.
+        </p>
+
+        <Input.TextArea
+          rows={4}
+          value={rejectionReason}
+          onChange={(e) => setRejectionReason(e.target.value)}
+          placeholder="Enter rejection reason..."
+          maxLength={500}
+          showCount
+        />
+      </Modal>
       {/* Currency Modal */}
       <Modal
         open={currencyBalanceModalOpen}
@@ -5649,7 +6721,6 @@ const getGreeting = () => {
         </div>
       </Modal>
 
-      {/* Customer Id modal */}
       <Modal
         open={customerIdReportModalOpen}
         onCancel={() => {
@@ -5893,7 +6964,7 @@ const getGreeting = () => {
                 ))}
 
                 {/* =====================================================
-          TOTAL CUSTOMER BALANCE */}
+                   TOTAL CUSTOMER BALANCE */}
                 <div className="overflow-hidden rounded-xl border border-blue-200 bg-blue-50/40">
                   {/* TOTAL HEADER */}
                   <div className="flex items-center justify-between border-b border-blue-200 bg-blue-50 px-4 py-2.5">
@@ -5997,6 +7068,8 @@ const getGreeting = () => {
           )}
         </div>
       </Modal>
+
+      {/* Currency Modal */}
 
       {customerStatementData && (
         <div id="customer-statement-print">

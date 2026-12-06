@@ -31,6 +31,7 @@ import {
   BankOutlined,
   BookOutlined,
   CameraOutlined,
+    DownloadOutlined,
   CheckOutlined,
   ClearOutlined,
   DeleteOutlined,
@@ -133,18 +134,18 @@ const Transactions = () => {
   const myUser = userInfo?.fullname;
   const myBranch = userInfo?.branch;
 
-  const branding = JSON.parse(localStorage.getItem("branding"));
 
-  const myBrand = branding?.data?.[0];
 
- const logo =
+ const branding = JSON.parse(localStorage.getItem("branding"));
+const myBrand = branding?.data?.[0];
+
+const logo =
   myBrand?.logoUrl ||
   (myBrand?.logo?.startsWith("http")
     ? myBrand.logo
     : myBrand?.logo
       ? `${import.meta.env.VITE_ENDPOINT}${myBrand.logo}`
       : "");
-
   // Redux
   const { users, uLoading, uError } = useSelector((state) => state.users);
   const { currencies, cLoading, cError } = useSelector(
@@ -2180,10 +2181,11 @@ const printRecord = async (record, printWindow) => {
       setRate(0);
       setCalc(false);
 
-      // Reset uploaded files
-      setCapturedImage(null);
-      setSignatureImage(null);
-      setScannedDoc(null);
+      // Reset uploaded files and signature canvas
+setCapturedImage(null);
+setSignatureImage(null);
+setScannedDoc(null);
+sigCanvas.current?.clear();
 
       // Reset edit-related states
       setEdit(false);
@@ -2438,6 +2440,166 @@ const editFlag = editedRecord
 
 
 
+      // ==========================================
+      // PASSED TRANSACTION — SUBMIT EDIT REQUEST
+      // DO NOT UPDATE LIVE RECORDS
+      // ==========================================
+      if (String(editedRecord?.isPass) === "true") {
+        let proposedTransactions = [];
+
+        if (
+          values.transaction !== "transfer" &&
+          values.transaction !== "exchange"
+        ) {
+          proposedTransactions = [
+            {
+              ...values,
+              fullname: updatedFullname,
+              accountNo: updatedAccountNo,
+              user: myUser,
+              branch: myBranch,
+              amount: exchangedAmount,
+              finalAmount: exchangedAmount,
+              currency: exdCurrency,
+              vaultAmount: Math.max(0, originalAmount - commission),
+            },
+          ];
+        } else {
+          const debitPayload = {
+            ...values,
+            user: myUser,
+            branch: myBranch,
+            transactionType: "debit",
+            transaction: values.transaction,
+            amount: originalAmount,
+            finalAmount: originalAmount,
+            currency: selectedCurrency,
+            to: toAccount?.accountNo,
+            toFullname: toAccount?.fullname,
+            fromCurrency: selectedCurrency,
+            toCurrency: selectedToCurrency,
+            comission: 0,
+          };
+
+          const creditTransferNo =
+            values.transaction === "transfer"
+              ? values.transferNo2?.trim() || values.transferNo
+              : values.transferNo;
+
+          const creditPayload = {
+            ...values,
+            user: myUser,
+            branch: myBranch,
+            transactionType: "credit",
+            transaction: values.transaction,
+            accountNo: toAccount?.accountNo,
+            fullname: toAccount?.fullname,
+            toFullname: toAccount?.fullname,
+            transferNo: creditTransferNo,
+            amount: exchangedAmount,
+            finalAmount: exchangedAmount,
+            to: toAccount?.accountNo,
+            currency: values.exdcurrency,
+            fromCurrency: values.currency,
+            toCurrency: values.tocurrency,
+            comission: 0,
+          };
+
+          proposedTransactions = [debitPayload, creditPayload];
+        }
+
+        const proposedCommission = {
+          fullname: updatedFullname,
+          accountNo: Number(updatedAccountNo),
+          user: myUser,
+          branch: myBranch,
+          currency: selectedCurrency,
+          credit: commission,
+          debit: 0,
+          transactionId: trId,
+          transactionNo: values.transactionNo,
+          transactionType: values.transaction,
+          transferNo: values.transferNo,
+          details:
+            `Service fee for ${values.transaction} ` +
+            `${trId} by ${updatedFullname}`,
+        };
+
+        let proposedVault = null;
+
+        if (
+          values.transaction !== "transfer" &&
+          values.transaction !== "exchange"
+        ) {
+          const vaultAmount = Math.max(0, originalAmount - commission);
+
+          proposedVault = {
+            fullname: updatedFullname,
+            accountNo: updatedAccountNo,
+            user: myUser,
+            branch: myBranch,
+            currency: selectedCurrency,
+            exchangeRate: values.exchangeRate ?? rate ?? 1,
+            credit: values.transactionType === "debit" ? 0 : vaultAmount,
+            debit: values.transactionType === "debit" ? vaultAmount : 0,
+            transactionId: trId,
+            transactionNo: values.transactionNo,
+            transactionType: values.transaction,
+            transferNo: values.transferNo,
+            details: values.details || `Updated amount for ${trId}`,
+          };
+        }
+
+        const requestData = new FormData();
+
+        requestData.append(
+          "proposedTransactions",
+          JSON.stringify(proposedTransactions),
+        );
+
+        requestData.append(
+          "proposedCommission",
+          JSON.stringify(proposedCommission),
+        );
+
+        requestData.append(
+          "proposedVault",
+          JSON.stringify(proposedVault),
+        );
+
+        if (scannedDoc) {
+          requestData.append("documents", scannedDoc);
+        }
+
+        if (capturedImage) {
+          requestData.append("image", capturedImage);
+        }
+
+        if (signatureImage) {
+          requestData.append("signature", signatureImage);
+        }
+
+        await http().post(
+          `/api/transaction/edit-request/${trId}`,
+          requestData,
+        );
+
+        mutate("/api/transaction/read");
+
+        toast.success("Edit request submitted to Power successfully!");
+
+        form.resetFields();
+        setCapturedImage(null);
+        setSignatureImage(null);
+        setScannedDoc(null);
+        setExdCurrency("");
+
+        setEditTag("");
+        setEdit(false);
+
+        return;
+      }
+
 
 
 
@@ -2581,11 +2743,12 @@ const editFlag = editedRecord
       toast.success("Transaction updated successfully!");
       form.resetFields();
 
-      // RESET UPLOADED FILES AND IMAGES
-      setCapturedImage(null);
-      setSignatureImage(null);
-      setScannedDoc(null);
-      setExdCurrency("");
+     // RESET UPLOADED FILES AND IMAGES
+setCapturedImage(null);
+setSignatureImage(null);
+setScannedDoc(null);
+sigCanvas.current?.clear();
+setExdCurrency("");
     } catch (err) {
       console.error("Update transaction error:", err);
       console.error("Backend error details:", err?.response?.data);
@@ -3264,6 +3427,32 @@ const printTransactionHistory = () => {
       {!record.image && record.fullname?.charAt(0)}
     </Avatar>
   ),
+},
+{
+  title: "Document",
+  key: "document",
+  width: 85,
+  align: "center",
+  render: (_, record) => {
+    const documentUrl = record.documentsUrl;
+
+    return documentUrl ? (
+      <a
+        href={documentUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Download transaction document"
+        className="!text-blue-600 hover:!text-blue-800"
+      >
+        <DownloadOutlined className="!text-lg !cursor-pointer" />
+      </a>
+    ) : (
+      <DownloadOutlined
+        className="!text-lg !text-gray-300 !cursor-not-allowed"
+        title="No document uploaded"
+      />
+    );
+  },
 },
     {
       title: "Print/Send",
