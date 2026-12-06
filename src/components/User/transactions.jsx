@@ -2411,16 +2411,15 @@ const editFlag = editedRecord
 
         Object.entries(data).forEach(([key, value]) => {
           if (
-            !["image", "signature", "document", "exchangeRate"].includes(key)
+            !["image", "signature", "documents", "exchangeRate"].includes(key)
           ) {
             fd.append(key, value ?? "");
           }
         });
 
-        if (scannedDoc) {
-          fd.append("document", scannedDoc);
-        }
-
+      if (scannedDoc) {
+  fd.append("documents", scannedDoc);
+}
         if (capturedImage) {
           fd.append("image", capturedImage);
         }

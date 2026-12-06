@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 
 import {
   Button,
   Card,
   Table,
   Space,
-  message,
   Popconfirm,
   Typography,
   Statistic,
@@ -15,7 +14,6 @@ import {
   Select,
   TimePicker,
   InputNumber,
-  notification,
 } from "antd";
 import {
   ReloadOutlined,
@@ -24,7 +22,6 @@ import {
   FolderOpenOutlined,
   DeleteOutlined,
   UndoOutlined,
-  CloudUploadOutlined,
   DownloadOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
@@ -33,13 +30,12 @@ import { http } from "../../Modules/http";
 import {
   notifySuccess,
   notifyError,
-  notifyWarning,
-  notifyInfo,
 } from "../../Modules/nodify";
 
 const { Title } = Typography;
 
 const Backup = () => {
+  const restoreFileRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
   const [backups, setBackups] = useState([]);
@@ -51,6 +47,42 @@ const Backup = () => {
   });
 
   const [savingSettings, setSavingSettings] = useState(false);
+  const [restoreLoading, setRestoreLoading] = useState(false);
+
+
+const selectRestoreFile = () => {
+  restoreFileRef.current?.click();
+};
+
+
+const handleRestoreFile = async (file) => {
+  try {
+    setRestoreLoading(true);
+
+    const formData = new FormData();
+    formData.append("backup", file);
+
+    const { data } = await http().post(
+      "/api/backup/restore-upload",
+      formData
+    );
+
+    notifySuccess(
+      "Backup Validated",
+      data.message || "ZIP backup validated successfully."
+    );
+
+    console.log("Validated backup:", data.validated);
+  } catch (err) {
+    notifyError(
+      "Validation Failed",
+      err.response?.data?.message ||
+        "Unable to validate the backup file."
+    );
+  } finally {
+    setRestoreLoading(false);
+  }
+};
 
   // fetch auto backup setting
   const fetchAutoBackupSettings = async () => {
@@ -107,27 +139,79 @@ const Backup = () => {
   };
 
   // Create Backup
-  const createBackup = async () => {
-    try {
-      setCreating(true);
+ 
+const createBackup = async () => {
+  let fileHandle;
 
-      await http().post("/api/backup/create");
+  try {
+    setCreating(true);
 
-      notifySuccess(
-        "Backup Created",
-        "The database backup was created successfully.",
-      );
-
-      fetchBackups();
-    } catch (err) {
-      notifyError(
-        "Backup Failed",
-        err.response?.data?.message || "Unable to create the database backup.",
-      );
-    } finally {
-      setCreating(false);
+    // Ask where to save the backup before downloading
+    if (window.showSaveFilePicker) {
+      fileHandle = await window.showSaveFilePicker({
+        suggestedName: `Backup-${new Date()
+  .toISOString()
+  .replace(/T/, "-")
+  .replace(/:/g, "-")
+  .slice(0, 19)}.zip`,
+        types: [
+          {
+            description: "ZIP Backup",
+            accept: {
+              "application/zip": [".zip"],
+            },
+          },
+        ],
+      });
     }
-  };
+
+    const response = await http().post(
+      "/api/backup/create",
+      {},
+      { responseType: "blob" }
+    );
+
+    const blob = new Blob([response.data], {
+      type: "application/zip",
+    });
+
+    if (fileHandle) {
+      const writable = await fileHandle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+    } else {
+      // Fallback for browsers without Save As support
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = `Backup-${Date.now()}.zip`;
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.URL.revokeObjectURL(url);
+    }
+
+    notifySuccess(
+      "Backup Downloaded",
+      "Your backup was saved successfully."
+    );
+
+  } catch (err) {
+    if (err.name === "AbortError") return;
+
+    console.error("Backup error:", err);
+
+    notifyError(
+      "Backup Failed",
+      "Unable to create or save the backup."
+    );
+  } finally {
+    setCreating(false);
+  }
+};
 
   // Restore Backup
   const restoreBackup = async (id) => {
@@ -176,93 +260,91 @@ const Backup = () => {
   };
 
   //   download
-  const downloadBackup = (id) => {
-    window.open(
-      `${import.meta.env.VITE_API_URL}/api/backup/download/${id}`,
-      "_blank",
-    );
+
+  const downloadBackup = async (id) => {
+    try {
+      const response = await http().get(`/api/backup/download/${id}`, {
+        responseType: "blob",
+      });
+
+      const blob = new Blob([response.data], {
+        type: "application/zip",
+      });
+
+      const url = window.URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `Backup-${id}.zip`;
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.URL.revokeObjectURL(url);
+
+      notifySuccess("Download Started", "Your backup download has started.");
+    } catch (err) {
+      notifyError(
+        "Download Failed",
+        err.response?.data?.message || "Unable to download the backup.",
+      );
+    }
   };
 
   useEffect(() => {
     fetchBackups();
     fetchAutoBackupSettings();
   }, []);
-  const columns = [
-    {
-      title: "Backup Name",
-      dataIndex: "backupName",
-    },
-    {
-      title: "Collections",
-      dataIndex: "totalCollections",
-      align: "center",
-    },
-    {
-      title: "Records",
-      dataIndex: "totalRecords",
-      align: "center",
-    },
-    {
-      title: "Status",
-      dataIndex: "status",
-      align: "center",
-    },
-    {
-      title: "Created",
-      dataIndex: "createdAt",
-      render: (value) => new Date(value).toLocaleString(),
-    },
-    {
-      title: "Action",
-      align: "center",
-      width: 240,
-      render: (_, record) => (
-        <Space size="middle">
-          <Popconfirm
-            title="Restore Database"
-            description="This will replace the current database with the selected backup."
-            okText="Restore"
-            cancelText="Cancel"
-            onConfirm={() => restoreBackup(record._id)}
-          >
-            <Button
-              type="primary"
-              icon={<UndoOutlined />}
-              className="!rounded-lg"
-            >
-              Restore
-            </Button>
-          </Popconfirm>
+ 
+const columns = [
+  {
+    title: "Backup Name",
+    dataIndex: "backupName",
+  },
+  {
+    title: "Collections",
+    dataIndex: "totalCollections",
+    align: "center",
+  },
+  {
+    title: "Records",
+    dataIndex: "totalRecords",
+    align: "center",
+  },
+  {
+    title: "Status",
+    dataIndex: "status",
+    align: "center",
+  },
+  {
+    title: "Created",
+    dataIndex: "createdAt",
+    render: (value) => new Date(value).toLocaleString(),
+  },
+];
 
-          {/* Download button (implement later) */}
-          <Button
-            icon={<DownloadOutlined />}
-            className="!rounded-lg"
-            onClick={() => downloadBackup(record._id)}
-          >
-            Download
-          </Button>
-
-          <Popconfirm
-            title="Delete Backup"
-            description="This action cannot be undone."
-            okText="Delete"
-            cancelText="Cancel"
-            okButtonProps={{ danger: true }}
-            onConfirm={() => deleteBackup(record._id)}
-          >
-            <Button danger icon={<DeleteOutlined />} className="!rounded-lg">
-              Delete
-            </Button>
-          </Popconfirm>
-        </Space>
-      ),
-    },
-  ];
 
   return (
-    <div>
-      <div className="p-3 sm:p-4 md:p-6 lg:p-8">
+  <div>
+    {/* Hidden ZIP file selector */}
+    <input
+      type="file"
+      accept=".zip,application/zip"
+      ref={restoreFileRef}
+      style={{ display: "none" }}
+     onChange={(e) => {
+  const file = e.target.files?.[0];
+
+  if (file) {
+    handleRestoreFile(file);
+  }
+
+  e.target.value = "";
+}}
+    />
+
+    <div className="p-3 sm:p-4 md:p-6 lg:p-8">
         <Card className="!rounded-2xl !shadow-lg !border-0 !bg-slat-100">
           {/* Header */}
           <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-6 mb-8">
@@ -365,7 +447,16 @@ const Backup = () => {
               >
                 Refresh
               </Button>
-
+{/* Restore from Computer */}
+<Button
+  size="large"
+  onClick={selectRestoreFile}
+  loading={restoreLoading}
+  icon={<UndoOutlined />}
+  className="!h-14 !rounded-2xl !px-8 !font-semibold"
+>
+  Restore from Computer
+</Button>
               <Button
                 size="large"
                 type="primary"
@@ -545,21 +636,21 @@ const Backup = () => {
 
           {/* Table */}
 
-         <div className="my-2">
-           <Table
-            rowKey="_id"
-            loading={loading}
-            dataSource={backups}
-            columns={columns}
-            bordered
-            scroll={{ x: 1100 }}
-            pagination={{
-              pageSize: 10,
-              showSizeChanger: false,
-              responsive: true,
-            }}
-          />
-         </div>
+          <div className="my-2">
+            <Table
+              rowKey="_id"
+              loading={loading}
+              dataSource={backups}
+              columns={columns}
+              bordered
+              scroll={{ x: 1100 }}
+              pagination={{
+                pageSize: 10,
+                showSizeChanger: false,
+                responsive: true,
+              }}
+            />
+          </div>
         </Card>
       </div>
     </div>

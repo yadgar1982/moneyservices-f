@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import AutomaticBackupDownloader from "../../AutomaticBackupDownloader";
 import { useNavigate } from "react-router-dom";
 import { http } from "../../Modules/http";
 const API_URL = import.meta.env.VITE_API_URL;
@@ -156,6 +157,7 @@ const AdminLayout = ({ children }) => {
           // message="Closing your secure session..."
         />
       )}
+      <AutomaticBackupDownloader />
       <Drawer
         placement="left"
         open={drawerOpen}

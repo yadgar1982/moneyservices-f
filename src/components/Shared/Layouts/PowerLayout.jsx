@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import AppLoader from "../loader";
+import AutomaticBackupDownloader from "../../AutomaticBackupDownloader";
 import { http } from "../../Modules/http";
 
 import {
@@ -144,7 +145,7 @@ const menuItems = [
     <Layout className="!min-h-screen !bg-[#f8fafc]">
       {/* LOADING */}
       {loading && <AppLoader title="Signing Out..." />}
-
+<AutomaticBackupDownloader />
       <Layout>
         {/* =====================================================
             NAVBAR
