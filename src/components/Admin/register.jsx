@@ -84,12 +84,10 @@ const countries = [
   "Finland",
 ];
 const Register = () => {
-  const [selectedCurrency, setSelectedCurrency] = useState("");
   const [form] = Form.useForm();
   const [capturedImage, setCapturedImage] = useState(null);
   const [signatureImage, setSignatureImage] = useState(null);
   const [edit, setEdit] = useState(false);
-  const [scannedDoc, setScannedDoc] = useState(null);
 
   const httpReq = http();
   const dispatch = useDispatch();
@@ -97,6 +95,23 @@ const Register = () => {
     (state) => state.branches,
   );
 
+
+  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+
+const isBranchRestrictedUser = ["admin", "power"].includes(userInfo?.role);
+const loginBranch = userInfo?.branch;
+
+const availableBranches =
+  isBranchRestrictedUser && loginBranch
+    ? branches?.filter((b) => b.branch === loginBranch)
+    : branches;
+
+
+    useEffect(() => {
+  if (isBranchRestrictedUser && loginBranch) {
+    form.setFieldValue("branch", loginBranch);
+  }
+}, [isBranchRestrictedUser, loginBranch, form]);
   useEffect(() => {
     dispatch(fetchBranch());
   }, []);
@@ -182,7 +197,7 @@ const Register = () => {
       country: record.country,
       address: record.address,
       role: record.role,
-      branch: record.branch,
+      branch: isBranchRestrictedUser ? loginBranch : record.branch,
       accountNo: record.accountNo,
       password: "123456",
       isPass: record.isPass,
@@ -195,24 +210,20 @@ const Register = () => {
     try {
       const formData = new FormData();
 
-      Object.keys(values).forEach((key) => {
-        // Do not update employee ID or employee status
-        if (
-          key === "password" ||
-          key === "employeeId" ||
-          key === "isEmployee"
-        ) {
-          return;
-        }
+     Object.keys(values).forEach((key) => {
+  if (
+    key === "password" ||
+    key === "employeeId" ||
+    key === "isEmployee" ||
+    key === "profile"
+  ) {
+    return;
+  }
 
-        if (
-          key !== "profile" &&
-          values[key] !== undefined &&
-          values[key] !== null
-        ) {
-          formData.append(key, values[key]);
-        }
-      });
+  if (values[key] !== undefined && values[key] !== null) {
+    formData.append(key, values[key]);
+  }
+});
 
       // handle profile with compression
 
@@ -236,6 +247,9 @@ const Register = () => {
         }
         formData.append("profile", finalFile);
       }
+      for (const [key, value] of formData.entries()) {
+  console.log("UPDATE FIELD:", key, value);
+}
       await httpReq.put(`/api/user/update/${values._id}`, formData);
       form.resetFields();
       mutate("/api/user/read");
@@ -865,10 +879,12 @@ const handlePrint = (record) => {
                   }}
                   placeholder="Select a role"
                   options={[
-                    { value: "admin", label: "Admin" },
                     { value: "user", label: "User" },
-                    { value: "customer", label: "Customer" },
+                    { value: "employee", label: "Employee" },
+                    { value: "admin", label: "Admin" },
                     { value: "power", label: "Power" },
+                    { value: "customer", label: "Customer" },
+                    
                   ]}
                   classNames={{
                     popup: {
@@ -901,29 +917,29 @@ const handlePrint = (record) => {
                 label="Branch"
                 rules={[{ required: true, message: "Enter Branch" }]}
               >
-                <Select
-                  placeholder="Select a branch"
-                  showSearch={{
-                    filterOption: (input, option) =>
-                      (option?.label ?? "")
-                        .toLowerCase()
-                        .includes(input.toLowerCase()),
-                  }}
-                  options={branches?.map((b) => ({
-                    value: b.branch,
-                    label: b.branch,
-                  }))}
-                  classNames={{
-                    popup: {
-                      root: `
+               <Select
+  placeholder="Select a branch"
+  showSearch={{
+    filterOption: (input, option) =>
+      (option?.label ?? "")
+        .toLowerCase()
+        .includes(input.toLowerCase()),
+  }}
+  options={availableBranches?.map((b) => ({
+    value: b.branch,
+    label: b.branch,
+  }))}
+  classNames={{
+    popup: {
+      root: `
         [&_.ant-select-item-option-active:not(.ant-select-item-option-disabled)]:!bg-blue-900
         [&_.ant-select-item-option-active:not(.ant-select-item-option-disabled)]:!text-white
         [&_.ant-select-item-option-selected:not(.ant-select-item-option-disabled)]:!bg-blue-950
         [&_.ant-select-item-option-selected:not(.ant-select-item-option-disabled)]:!text-white
       `,
-                    },
-                  }}
-                />
+    },
+  }}
+/>
               </Form.Item>
             </Col>
 

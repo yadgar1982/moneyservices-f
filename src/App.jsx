@@ -19,6 +19,9 @@ const CustomerDash = lazy(
 const PowerDash = lazy(
   () => import("./components/Shared/dashboard/Power-dash"),
 );
+const EmpDash = lazy(
+  () => import("./components/Shared/dashboard/Emp-dash"),
+);
 
 // User pages
 const Transactions = lazy(() => import("./components/User/transactions"));
@@ -44,6 +47,7 @@ import ProtectedLayout from "./components/Shared/Layouts/ProtectedLayout";
 import ProtectedAdminLayout from "./components/Shared/Layouts/ProtectedAdminLayout";
 import ProtectedPowerLayout from "./components/Shared/Layouts/ProtectedPowerLayout";
 import ProtectedEmployeeLayout from "./components/Shared/Layouts/ProtectedEmployeeLayout";
+import ProtectedEmpLayout from "./components/Shared/Layouts/ProtectedEmpLayout";
 
 const NotFound = lazy(() => import("./components/Shared/NotFound"));
 
@@ -89,6 +93,11 @@ const App = () => {
             {/* Customer routes */}
             <Route element={<ProtectedLayout allowedRoles={["customer"]} />}>
               <Route path="/customer-dash" element={<CustomerDash />} />
+            </Route>
+
+            {/* Customer routes */}
+            <Route element={<ProtectedEmpLayout allowedRoles={["customer"]} />}>
+              <Route path="/emp-dash" element={<EmpDash />} />
             </Route>
 
             {/* Power routes */}

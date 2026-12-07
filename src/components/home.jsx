@@ -92,6 +92,7 @@ const Login = () => {
           if (user.role === "user") return navigate("/user-dash");
           if (user.role === "customer") return navigate("/customer-dash");
           if (user.role === "power") return navigate("/power-dash");
+          if (user.role === "employee") return navigate("/emp-dash");
 
           setLoader(false);
         }
