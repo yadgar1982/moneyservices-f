@@ -1851,7 +1851,9 @@ const Transactions = () => {
       );
 
       const originalAmount = Number(rest.amount || 0);
-      const vaultAmount = Math.max(0, originalAmount - commission);
+
+      const vaultCreditAmount = originalAmount;
+      const vaultDebitAmount = Math.max(0, originalAmount - commission);
 
       const vualtData = {
         fullname: rest.fullname,
@@ -1864,8 +1866,8 @@ const Transactions = () => {
 
         // Amount after commission deduction
 
-        credit: rest.transactionType === "debit" ? 0 : vaultAmount,
-        debit: rest.transactionType === "debit" ? vaultAmount : 0,
+        credit: rest.transactionType === "credit" ? vaultCreditAmount : 0,
+        debit: rest.transactionType === "debit" ? vaultDebitAmount : 0,
 
         transactionId: rest.transactionId,
         transactionNo: rest.transactionNo,
@@ -1922,6 +1924,14 @@ const Transactions = () => {
       if (transactionType !== "transfer" && transactionType !== "exchange") {
         const calculatedAmount = Number(rest.finalAmount ?? 0);
 
+        const transactionAmount =
+          rest.transactionType === "credit" ? calculatedAmount : originalAmount;
+
+        const actualVaultAmount =
+          rest.transactionType === "credit"
+            ? originalAmount
+            : Math.max(0, originalAmount - commission);
+
         const { finalAmount, ...restValues } = rest;
 
         const formData = buildFormData({
@@ -1929,9 +1939,9 @@ const Transactions = () => {
           user: myUser,
           branch: myBranch,
           currency: exdCurrency,
-          amount: calculatedAmount,
-          finalAmount: calculatedAmount,
-          vaultAmount: Math.max(0, calculatedAmount - commission),
+          amount: transactionAmount,
+          finalAmount: transactionAmount,
+          vaultAmount: actualVaultAmount,
         });
 
         await http().post("/api/transaction/create", formData);
@@ -2142,8 +2152,8 @@ const Transactions = () => {
       if (transactionType !== "transfer" && transactionType !== "exchange") {
         await http().post("/api/vault/create", vualtData);
       }
-      // REFRESH
 
+      // REFRESH
       // ==========================================
       // REFRESH TRANSACTIONS
       // ==========================================
@@ -2315,7 +2325,6 @@ const Transactions = () => {
 
     setSelectedCurrency(record.currency);
     setRate(record.exchangeRate);
-    setRate(0);
     setAmount(originalAmount);
     setCommissionFee(comission);
 
@@ -2346,7 +2355,7 @@ const Transactions = () => {
           : "",
 
       amount: originalAmount,
-      exchangeRate: null,
+      exchangeRate: record.exchangeRate,
       transaction: record.transaction,
       transactionType: record.transactionType,
       fullname: record.fullname,
@@ -2520,7 +2529,7 @@ const Transactions = () => {
           values.transaction !== "transfer" &&
           values.transaction !== "exchange"
         ) {
-          const vaultAmount = Math.max(0, originalAmount - commission);
+          const vaultAmount = originalAmount;
 
           proposedVault = {
             fullname: updatedFullname,
@@ -2529,7 +2538,7 @@ const Transactions = () => {
             branch: myBranch,
             currency: selectedCurrency,
             exchangeRate: values.exchangeRate ?? rate ?? 1,
-            credit: values.transactionType === "debit" ? 0 : vaultAmount,
+            credit: values.transactionType === "credit" ? 0 : vaultAmount,
             debit: values.transactionType === "debit" ? vaultAmount : 0,
             transactionId: trId,
             transactionNo: values.transactionNo,
@@ -2697,7 +2706,8 @@ const Transactions = () => {
         values.transaction !== "transfer" &&
         values.transaction !== "exchange"
       ) {
-        const vaultAmount = Math.max(0, originalAmount - commission);
+        const vaultCreditAmt = Math.max(0, originalAmount);
+        const vaultDebitAmt = Math.max(0, originalAmount - commission);
 
         const vaultData = {
           fullname: updatedFullname,
@@ -2706,15 +2716,16 @@ const Transactions = () => {
           branch: myBranch,
           currency: selectedCurrency,
           exchangeRate: values.exchangeRate ?? rate ?? 1,
-          credit: values.transactionType === "debit" ? 0 : vaultAmount,
-          debit: values.transactionType === "debit" ? vaultAmount : 0,
+
+          credit: values.transactionType === "credit" ? vaultCreditAmt : 0,
+          debit: values.transactionType === "debit" ? vaultDebitAmt : 0,
+
           transactionId: trId,
           transactionNo: values.transactionNo,
           transactionType: values.transaction,
           transferNo: values.transferNo,
           details: values.details || `Updated amount for ${trId}`,
         };
-
         await http().put(`/api/vault/update/${trId}`, vaultData);
       }
 
@@ -2793,11 +2804,10 @@ const Transactions = () => {
     return filtered;
   };
 
-// Filtered Transactions for Pagination
-const filteredTransactions = filterData(datasource || []);
-const filteredTransfers = filterData(datasourceTransfer || []);
-const filteredExchanges = filterData(datasourceExchange || []);
-
+  // Filtered Transactions for Pagination
+  const filteredTransactions = filterData(datasource || []);
+  const filteredTransfers = filterData(datasourceTransfer || []);
+  const filteredExchanges = filterData(datasourceExchange || []);
 
   // TRANSACTION HISTORY - GET CURRENT FILTERED DATA
   const getHistoryData = (tabKey = activeHistoryTab) => {
@@ -4573,13 +4583,6 @@ Details: ${record.details || ""}
                   {/* Exchange */}
                   <Form.Item
                     name="exchangeRate"
-                      extra={
-                      edit && (
-                        <span className="text-[11px] font-semibold text-orange-600">
-                          ⚠ Please update the exchange rate.
-                        </span>
-                      )
-                    }
                     label={
                       <span className="font-semibold text-slate-700 py-2">
                         Exchange Rate
@@ -5151,7 +5154,6 @@ Details: ${record.details || ""}
                             scroll={{ x: "max-content" }}
                           />
 
-                      
                           {/* Custom Transfers Pagination */}
                           <div className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/80 px-4 py-3">
                             {(() => {
