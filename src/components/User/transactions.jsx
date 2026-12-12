@@ -2315,6 +2315,7 @@ const Transactions = () => {
 
     setSelectedCurrency(record.currency);
     setRate(record.exchangeRate);
+    setRate(0);
     setAmount(originalAmount);
     setCommissionFee(comission);
 
@@ -2345,7 +2346,7 @@ const Transactions = () => {
           : "",
 
       amount: originalAmount,
-      exchangeRate: record.exchangeRate,
+      exchangeRate: null,
       transaction: record.transaction,
       transactionType: record.transactionType,
       fullname: record.fullname,
@@ -4572,6 +4573,13 @@ Details: ${record.details || ""}
                   {/* Exchange */}
                   <Form.Item
                     name="exchangeRate"
+                      extra={
+                      edit && (
+                        <span className="text-[11px] font-semibold text-orange-600">
+                          ⚠ Please update the exchange rate.
+                        </span>
+                      )
+                    }
                     label={
                       <span className="font-semibold text-slate-700 py-2">
                         Exchange Rate
