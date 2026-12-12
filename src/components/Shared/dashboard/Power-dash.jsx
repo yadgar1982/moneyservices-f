@@ -54,7 +54,7 @@ import {
 } from "recharts";
 const API_URL = import.meta.env.VITE_API_URL;
 const myBrand = JSON.parse(localStorage.getItem("branding"));
-const myLogo = "/assets/logo.png";
+const myLogo = myBrand?.data?.[0]?.logoUrl || "";
 import { fetchTransaction } from "../../../redux/slices/transactionSlice";
 import { fetchUsers } from "../../../redux/slices/customerSlice";
 import { fetchCurrency } from "../../../redux/slices/currencySlice";
@@ -69,6 +69,8 @@ const { Content } = Layout;
 const Dashboard = () => {
   const dispatch = useDispatch();
   const [activeTab, setActiveTab] = useState("transaction");
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 8;
   const [search, setSearch] = useState("");
   const [fromDate, setFromDate] = useState(null);
   const [toDate, setToDate] = useState(null);
@@ -423,6 +425,16 @@ const Dashboard = () => {
 
     return true;
   });
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredTransactions.length / pageSize),
+  );
+
+  const paginatedTransactions = filteredTransactions.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  );
 
   const columns = [
     {
@@ -2321,12 +2333,13 @@ const Dashboard = () => {
 
           <div class="header">
 
-            <div class="logo">
-              <img
-                src="${myLogo}"
-                alt="Company Logo"
-              />
-            </div>
+       ${
+         myLogo
+           ? '<div class="logo"><img src="' +
+             escapeHTML(myLogo) +
+             '" alt="Company Logo" /></div>'
+           : ""
+       }
 
             <div class="brand-name">
               ${companyName}
@@ -5753,135 +5766,131 @@ const Dashboard = () => {
 
             {/* ================= MAIN CONTENT ================= */}
             <div className="!w-full !min-w-0 !p-4 sm:!p-6 lg:!p-8">
-                
-{/* ================= SEARCH & FILTERS ================= */}
-<div className="!mb-5 !w-full !rounded-xl !border !border-slate-200 !bg-white !p-3 !shadow-sm sm:!p-4">
+              {/* ================= SEARCH & FILTERS ================= */}
+              <div className="!mb-5 !w-full !rounded-xl !border !border-slate-200 !bg-white !p-3 !shadow-sm sm:!p-4">
+                {/* Header */}
+                <div className="!mb-3 !flex !items-center !gap-2">
+                  <div className="!flex !h-8 !w-8 !shrink-0 !items-center !justify-center !rounded-lg !bg-blue-50 !text-blue-600">
+                    <SearchOutlined />
+                  </div>
 
-  {/* Header */}
-  <div className="!mb-3 !flex !items-center !gap-2">
-    <div className="!flex !h-8 !w-8 !shrink-0 !items-center !justify-center !rounded-lg !bg-blue-50 !text-blue-600">
-      <SearchOutlined />
-    </div>
+                  <div>
+                    <h3 className="!text-sm !font-bold !text-slate-800">
+                      Search & Filters
+                    </h3>
+                    <p className="!text-xs !text-slate-400">
+                      Filter and export your reports
+                    </p>
+                  </div>
+                </div>
 
-    <div>
-      <h3 className="!text-sm !font-bold !text-slate-800">
-        Search & Filters
-      </h3>
-      <p className="!text-xs !text-slate-400">
-        Filter and export your reports
-      </p>
-    </div>
-  </div>
+                {/* Report Type */}
+                <div className="!mb-3 !rounded-lg !border !border-slate-100 !bg-slate-50 !px-3 !py-2">
+                  <div className="!mb-2 !text-xs !font-semibold !text-slate-500">
+                    SELECT REPORT TYPE
+                  </div>
 
-  {/* Report Type */}
-  <div className="!mb-3 !rounded-lg !border !border-slate-100 !bg-slate-50 !px-3 !py-2">
-    <div className="!mb-2 !text-xs !font-semibold !text-slate-500">
-      SELECT REPORT TYPE
-    </div>
+                  <Radio.Group
+                    value={reportType}
+                    onChange={(e) => setReportType(e.target.value)}
+                    className="!flex !flex-wrap !gap-x-4 !gap-y-2"
+                  >
+                    <Radio value="transaction">Transaction</Radio>
+                    <Radio value="transfer">Transfer</Radio>
+                    <Radio value="exchange">Exchange</Radio>
+                    <Radio value="editRequest">Edit Request</Radio>
+                  </Radio.Group>
+                </div>
 
-    <Radio.Group
-      value={reportType}
-      onChange={(e) => setReportType(e.target.value)}
-      className="!flex !flex-wrap !gap-x-4 !gap-y-2"
-    >
-      <Radio value="transaction">Transaction</Radio>
-      <Radio value="transfer">Transfer</Radio>
-      <Radio value="exchange">Exchange</Radio>
-      <Radio value="editRequest">Edit Request</Radio>
-    </Radio.Group>
-  </div>
+                {/* Filter Fields */}
+                <div className="!grid !grid-cols-1 !gap-2 sm:!grid-cols-2 xl:!grid-cols-4">
+                  {/* Search */}
+                  <div className="!min-w-0">
+                    <Input
+                      placeholder="Search customer, account or transaction..."
+                      prefix={<SearchOutlined className="!text-slate-400" />}
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      className="!h-9 !w-full !rounded-lg !border-slate-200 !bg-white !text-sm !shadow-sm hover:!border-blue-400 focus:!border-blue-500"
+                    />
+                  </div>
 
-  {/* Filter Fields */}
-  <div className="!grid !grid-cols-1 !gap-2 sm:!grid-cols-2 xl:!grid-cols-4">
+                  {/* From Date */}
+                  <div className="!min-w-0">
+                    <DatePicker
+                      placeholder="From Date"
+                      value={fromDate}
+                      onChange={setFromDate}
+                      className="!h-9 !w-full !rounded-lg !border-slate-200 !bg-white !text-sm !shadow-sm hover:!border-blue-400"
+                    />
+                  </div>
 
-    {/* Search */}
-    <div className="!min-w-0">
-      <Input
-        placeholder="Search customer, account or transaction..."
-        prefix={<SearchOutlined className="!text-slate-400" />}
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        className="!h-9 !w-full !rounded-lg !border-slate-200 !bg-white !text-sm !shadow-sm hover:!border-blue-400 focus:!border-blue-500"
-      />
-    </div>
+                  {/* To Date */}
+                  <div className="!min-w-0">
+                    <DatePicker
+                      placeholder="To Date"
+                      value={toDate}
+                      onChange={setToDate}
+                      className="!h-9 !w-full !rounded-lg !border-slate-200 !bg-white !text-sm !shadow-sm hover:!border-blue-400"
+                    />
+                  </div>
 
-    {/* From Date */}
-    <div className="!min-w-0">
-      <DatePicker
-        placeholder="From Date"
-        value={fromDate}
-        onChange={setFromDate}
-        className="!h-9 !w-full !rounded-lg !border-slate-200 !bg-white !text-sm !shadow-sm hover:!border-blue-400"
-      />
-    </div>
+                  {/* Currency */}
+                  <div className="!min-w-0">
+                    <Select
+                      placeholder="Select Currency"
+                      allowClear
+                      value={currency}
+                      onChange={setCurrency}
+                      className="!h-9 !w-full !text-sm [&_.ant-select-selector]:!h-9 [&_.ant-select-selector]:!rounded-lg [&_.ant-select-selector]:!border-slate-200 [&_.ant-select-selector]:!shadow-sm"
+                      options={(currencies || []).map((item) => ({
+                        label: item.currency,
+                        value: item.currency,
+                      }))}
+                    />
+                  </div>
+                </div>
 
-    {/* To Date */}
-    <div className="!min-w-0">
-      <DatePicker
-        placeholder="To Date"
-        value={toDate}
-        onChange={setToDate}
-        className="!h-9 !w-full !rounded-lg !border-slate-200 !bg-white !text-sm !shadow-sm hover:!border-blue-400"
-      />
-    </div>
+                {/* Action Buttons */}
+                <div className="!mt-3 !grid !grid-cols-1 !gap-2 !border-t !border-slate-100 !pt-3 sm:!grid-cols-2">
+                  {/* Print */}
+                  <Button
+                    type="primary"
+                    size="middle"
+                    block
+                    onClick={() => {
+                      if (reportType === "editRequest") {
+                        printEditRequestReport();
+                      } else {
+                        printTransactions();
+                        resetStatementForm();
+                      }
+                    }}
+                    icon={<PrinterOutlined />}
+                    className="!h-9 !w-full !rounded-lg !border-0 !bg-blue-600 !text-sm !font-semibold !text-white !shadow-sm transition-all hover:!bg-blue-700 hover:!shadow-md active:!scale-[0.99]"
+                  >
+                    Print Statement
+                  </Button>
 
-    {/* Currency */}
-    <div className="!min-w-0">
-      <Select
-        placeholder="Select Currency"
-        allowClear
-        value={currency}
-        onChange={setCurrency}
-        className="!h-9 !w-full !text-sm [&_.ant-select-selector]:!h-9 [&_.ant-select-selector]:!rounded-lg [&_.ant-select-selector]:!border-slate-200 [&_.ant-select-selector]:!shadow-sm"
-        options={(currencies || []).map((item) => ({
-          label: item.currency,
-          value: item.currency,
-        }))}
-      />
-    </div>
-  </div>
-
-  {/* Action Buttons */}
-  <div className="!mt-3 !grid !grid-cols-1 !gap-2 !border-t !border-slate-100 !pt-3 sm:!grid-cols-2">
-
-    {/* Print */}
-    <Button
-      type="primary"
-      size="middle"
-      block
-      onClick={() => {
-        if (reportType === "editRequest") {
-          printEditRequestReport();
-        } else {
-          printTransactions();
-          resetStatementForm();
-        }
-      }}
-      icon={<PrinterOutlined />}
-      className="!h-9 !w-full !rounded-lg !border-0 !bg-blue-600 !text-sm !font-semibold !text-white !shadow-sm transition-all hover:!bg-blue-700 hover:!shadow-md active:!scale-[0.99]"
-    >
-      Print Statement
-    </Button>
-
-    {/* Excel */}
-    <Button
-      size="middle"
-      block
-      onClick={() => {
-        if (reportType === "editRequest") {
-          exportEditRequestReportToExcel();
-        } else {
-          exportTransactionsToExcel();
-          resetStatementForm();
-        }
-      }}
-      icon={<FileExcelOutlined />}
-      className="!h-9 !w-full !rounded-lg !border !border-emerald-200 !bg-emerald-50 !text-sm !font-semibold !text-emerald-700 !shadow-sm transition-all hover:!border-emerald-300 hover:!bg-emerald-100 active:!scale-[0.99]"
-    >
-      Export to Excel
-    </Button>
-  </div>
-</div>
+                  {/* Excel */}
+                  <Button
+                    size="middle"
+                    block
+                    onClick={() => {
+                      if (reportType === "editRequest") {
+                        exportEditRequestReportToExcel();
+                      } else {
+                        exportTransactionsToExcel();
+                        resetStatementForm();
+                      }
+                    }}
+                    icon={<FileExcelOutlined />}
+                    className="!h-9 !w-full !rounded-lg !border !border-emerald-200 !bg-emerald-50 !text-sm !font-semibold !text-emerald-700 !shadow-sm transition-all hover:!border-emerald-300 hover:!bg-emerald-100 active:!scale-[0.99]"
+                  >
+                    Export to Excel
+                  </Button>
+                </div>
+              </div>
 
               {/* ================= TABS ================= */}
               <div className="!mb-6 !w-full !min-w-0 !overflow-hidden !rounded-2xl !border !border-slate-200 !bg-white !px-3 !pt-3 !shadow-sm">
@@ -5889,56 +5898,11 @@ const Dashboard = () => {
                   <Tabs
                     className="!mb-0"
                     activeKey={activeTab}
-                    onChange={setActiveTab}
+                    onChange={(key) => {
+                      setActiveTab(key);
+                      setCurrentPage(1);
+                    }}
                     items={[
-                      {
-                        key: "transaction",
-                        label: (
-                          <span className="!whitespace-nowrap !text-xs !font-semibold sm:!text-sm">
-                            Transactions (
-                            {
-                              transactions.filter(
-                                (t) =>
-                                  t.transaction === "transaction" &&
-                                  isEditedTransaction(t),
-                              ).length
-                            }
-                            )
-                          </span>
-                        ),
-                      },
-                      {
-                        key: "transfer",
-                        label: (
-                          <span className="!whitespace-nowrap !text-xs !font-semibold sm:!text-sm">
-                            Transfers (
-                            {
-                              transactions.filter(
-                                (t) =>
-                                  t.transaction === "transfer" &&
-                                  isEditedTransaction(t),
-                              ).length
-                            }
-                            )
-                          </span>
-                        ),
-                      },
-                      {
-                        key: "exchange",
-                        label: (
-                          <span className="!whitespace-nowrap !text-xs !font-semibold sm:!text-sm">
-                            Exchanges (
-                            {
-                              transactions.filter(
-                                (t) =>
-                                  t.transaction === "exchange" &&
-                                  isEditedTransaction(t),
-                              ).length
-                            }
-                            )
-                          </span>
-                        ),
-                      },
                       {
                         key: "editRequests",
                         label: (
@@ -5956,69 +5920,99 @@ const Dashboard = () => {
               </div>
 
               {/* ================= TABLE ================= */}
-              {activeTab !== "editRequests" && (
-                <>
-                  <div className="!mb-10 !w-full !min-w-0 !overflow-hidden !rounded-2xl !border !border-slate-200 !bg-white !shadow-[0_5px_20px_rgba(15,23,42,0.04)]">
-                    {/* Table heading */}
-                    <div className="!flex !flex-wrap !items-center !justify-between !gap-3 !border-b !border-slate-100 !bg-slate-50/80 !px-4 !py-4 sm:!px-5">
-                      <div>
-                        <h3 className="!text-sm !font-bold !text-slate-800">
-                          Transaction Records
-                        </h3>
 
-                        <p className="!mt-1 !text-xs !text-slate-500">
-                          Review edited transaction records. Pass, delete, or
-                          print each record.
-                        </p>
-                      </div>
+              <>
+                <div className="!mb-10 !w-full !min-w-0 !overflow-hidden !rounded-2xl !border !border-slate-200 !bg-white !shadow-[0_5px_20px_rgba(15,23,42,0.04)]">
+                  {/* Table heading */}
+                  <div className="!flex !flex-wrap !items-center !justify-between !gap-3 !border-b !border-slate-100 !bg-slate-50/80 !px-4 !py-4 sm:!px-5">
+                    <div>
+                      <h3 className="!text-sm !font-bold !text-slate-800">
+                        Transaction Records
+                      </h3>
 
-                      <div className="!flex !flex-wrap !items-center !gap-2">
-                        <span className="!rounded-full !border !border-blue-100 !bg-blue-50 !px-3 !py-1.5 !text-xs !font-bold !text-blue-700">
-                          {filteredTransactions.length} Records
-                        </span>
-                      </div>
+                      <p className="!mt-1 !text-xs !text-slate-500">
+                        Review edited transaction records. Pass, delete, or
+                        print each record.
+                      </p>
                     </div>
 
-                    {/* Existing table */}
-                    <div className="!w-full !overflow-x-auto">
-                      <Table
-                        columns={columns}
-                        dataSource={filteredTransactions}
-                        rowKey="_id"
-                        locale={{
-                          emptyText: (
-                            <Empty
-                              image={Empty.PRESENTED_IMAGE_SIMPLE}
-                              description={
-                                <div className="py-2">
-                                  <h3 className="text-lg font-semibold text-rose-700">
-                                    {search
-                                      ? "No Results Found"
-                                      : "No Data Available"}
-                                  </h3>
-
-                                  <p className="mt-1 text-sm text-gray-500">
-                                    {search
-                                      ? `No customer, account, or transaction matches "${search}".`
-                                      : "There are no records to display."}
-                                  </p>
-                                </div>
-                              }
-                            />
-                          ),
-                        }}
-                        pagination={{
-                          pageSize: 8,
-                          showSizeChanger: false,
-                          responsive: true,
-                        }}
-                        scroll={{ x: 1200 }}
-                        className="custom-light-table"
-                      />
+                    <div className="!flex !flex-wrap !items-center !gap-2">
+                      <span className="!rounded-full !border !border-blue-100 !bg-blue-50 !px-3 !py-1.5 !text-xs !font-bold !text-blue-700">
+                        {filteredTransactions.length} Records
+                      </span>
                     </div>
                   </div>
-                </>
-              )}
+
+                  {/* Existing table */}
+                  <div className="!w-full !overflow-x-auto">
+                    <Table
+                      columns={columns}
+                      dataSource={paginatedTransactions}
+                      rowKey="_id"
+                      locale={{
+                        emptyText: (
+                          <Empty
+                            image={Empty.PRESENTED_IMAGE_SIMPLE}
+                            description={
+                              <div className="py-2">
+                                <h3 className="text-lg font-semibold text-rose-700">
+                                  {search
+                                    ? "No Results Found"
+                                    : "No Data Available"}
+                                </h3>
+
+                                <p className="mt-1 text-sm text-gray-500">
+                                  {search
+                                    ? `No customer, account, or transaction matches "${search}".`
+                                    : "There are no records to display."}
+                                </p>
+                              </div>
+                            }
+                          />
+                        ),
+                      }}
+                      pagination={false}
+                      scroll={{ x: 1200 }}
+                      className="custom-light-table"
+                    />
+                    {filteredTransactions.length > 0 && (
+                      <div className="flex items-center justify-center gap-2 border-t border-slate-100 px-4 py-4">
+                        <Button
+                          disabled={currentPage === 1}
+                          onClick={() => setCurrentPage(1)}
+                        >
+                          First
+                        </Button>
+
+                        <Button
+                          disabled={currentPage === 1}
+                          onClick={() => setCurrentPage((p) => p - 1)}
+                        >
+                          Previous
+                        </Button>
+
+                        <span className="px-3 font-semibold text-slate-700">
+                          {currentPage}
+                        </span>
+
+                        <Button
+                          disabled={currentPage >= totalPages}
+                          onClick={() => setCurrentPage((p) => p + 1)}
+                        >
+                          Next
+                        </Button>
+
+                        <Button
+                          disabled={currentPage >= totalPages}
+                          onClick={() => setCurrentPage(totalPages)}
+                        >
+                          Last
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </>
 
               {/* ================= PENDING EDIT REQUESTS ================= */}
               {activeTab === "editRequests" && (

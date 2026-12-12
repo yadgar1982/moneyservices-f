@@ -31,7 +31,7 @@ import {
   BankOutlined,
   BookOutlined,
   CameraOutlined,
-    DownloadOutlined,
+  DownloadOutlined,
   CheckOutlined,
   ClearOutlined,
   DeleteOutlined,
@@ -50,6 +50,8 @@ import {
   VideoCameraAddOutlined,
   MessageOutlined,
   CalendarOutlined,
+  WalletOutlined,
+  WalletFilled,
 } from "@ant-design/icons";
 import SignatureCanvas from "react-signature-canvas";
 import Webcam from "react-webcam";
@@ -98,7 +100,7 @@ const Transactions = () => {
   const [amount, setAmount] = useState(0);
   const [finalAmount, setFinalAmount] = useState(0);
   const [rate, setRate] = useState(0);
-
+  const [openBalanceModal, setOpenBalanceModal] = useState(false);
   const [commissionFee, setCommissionFee] = useState(0);
   const [amountAfterCommission, setAmountAfterCommission] = useState(0);
   const [convertedAmount, setConvertedAmount] = useState(0);
@@ -127,25 +129,22 @@ const Transactions = () => {
 
   const dispatch = useDispatch();
 
-
   //getting user from localStorage
   const userInfo = JSON.parse(localStorage.getItem("userInfo"));
 
   const myUser = userInfo?.fullname;
   const myBranch = userInfo?.branch;
 
+  const branding = JSON.parse(localStorage.getItem("branding"));
+  const myBrand = branding?.data?.[0];
 
-
- const branding = JSON.parse(localStorage.getItem("branding"));
-const myBrand = branding?.data?.[0];
-
-const logo =
-  myBrand?.logoUrl ||
-  (myBrand?.logo?.startsWith("http")
-    ? myBrand.logo
-    : myBrand?.logo
-      ? `${import.meta.env.VITE_ENDPOINT}${myBrand.logo}`
-      : "");
+  const logo =
+    myBrand?.logoUrl ||
+    (myBrand?.logo?.startsWith("http")
+      ? myBrand.logo
+      : myBrand?.logo
+        ? `${import.meta.env.VITE_ENDPOINT}${myBrand.logo}`
+        : "");
   // Redux
   const { users, uLoading, uError } = useSelector((state) => state.users);
   const { currencies, cLoading, cError } = useSelector(
@@ -228,8 +227,8 @@ const logo =
 
   // HANDLE TRANSACTION RECEIPT PRINTING ONLY
 
- const handleReceiptPrint = async (receipt, printWindow) => {
-  const t = receipt?.transaction;
+  const handleReceiptPrint = async (receipt, printWindow) => {
+    const t = receipt?.transaction;
 
     if (!t) {
       toast.error("No receipt data available!");
@@ -243,7 +242,7 @@ const logo =
     const receiver = credit;
 
     const escapeHTML = (value) =>
-      String(value ?? "-").replace(
+      String(value ?? "").replace(
         /[&<>"']/g,
         (char) =>
           ({
@@ -279,7 +278,6 @@ const logo =
 
     const senderCurrency = sender?.currency || t.currency || "";
     const receiverCurrency = receiver?.currency || "";
-
 
     printWindow.document.write(`
     <!DOCTYPE html>
@@ -505,7 +503,7 @@ const logo =
         <div class="reference">
           <div class="field">
             <span class="label">Transaction No.</span>
-            <span class="value">${escapeHTML(t.transactionNo || "-")}</span>
+            <span class="value">${escapeHTML(t.transactionNo || "")}</span>
           </div>
 
           <div class="field">
@@ -529,7 +527,7 @@ const logo =
 
           <div class="field">
             <span class="label">Exchange Rate</span>
-            <span class="value">${escapeHTML(t.exchangeRate || "-")}</span>
+            <span class="value">${escapeHTML(t.exchangeRate || "")}</span>
           </div>
 
           <div class="field">
@@ -569,12 +567,12 @@ const logo =
 
                 <div class="field">
                   <span class="label">Name</span>
-                  <span class="value">${escapeHTML(receiver?.fullname || t.toFullname || "-")}</span>
+                  <span class="value">${escapeHTML(receiver?.fullname || t.toFullname || "")}</span>
                 </div>
 
                 <div class="field">
                   <span class="label">Account No.</span>
-                  <span class="value">${escapeHTML(receiver?.accountNo || t.to || "-")}</span>
+                  <span class="value">${escapeHTML(receiver?.accountNo || t.to || "")}</span>
                 </div>
 
                 <div class="field">
@@ -635,17 +633,15 @@ const logo =
     </html>
   `);
 
-   printWindow.document.close();
+    printWindow.document.close();
 
-const images = Array.from(printWindow.document.images);
+    const images = Array.from(printWindow.document.images);
 
-await Promise.all(
-  images.map((img) => img.decode().catch(() => {})),
-);
+    await Promise.all(images.map((img) => img.decode().catch(() => {})));
 
-printWindow.focus();
-printWindow.print();
-};
+    printWindow.focus();
+    printWindow.print();
+  };
   // print statement
   const prepareStatement = (values, shouldPrint = true) => {
     setStatementChecked(true);
@@ -785,16 +781,16 @@ printWindow.print();
         no: index + 1,
 
         // Date
-        date: t.createdAt ? dayjs(t.createdAt).format("DD-MM-YYYY") : "-",
+        date: t.createdAt ? dayjs(t.createdAt).format("DD-MM-YYYY") : "",
 
         // Account number
-        accountNo: t.accountNo || "-",
+        accountNo: t.accountNo || "",
 
         // Customer full name
-        fullName: t.fullname || "-",
+        fullName: t.fullname || "",
 
         // Transaction ID
-        transactionId: t.transactionId || "-",
+        transactionId: t.transactionId || "",
 
         // Transaction Number
         transactionNo:
@@ -802,27 +798,27 @@ printWindow.print();
           t.transferNo ||
           t.transactionNoId ||
           t.transNo ||
-          "-",
+          "",
         // Transfer Number
-        transferNo: t.transferNo || "-",
+        transferNo: t.transferNo || "",
 
         // Transaction Type
-        transactionType: t.transactionType || "-",
+        transactionType: t.transactionType || "",
 
         // Description
-        description: t.details || "-",
+        description: t.details || "",
 
         // Credit
-        credit: t.transactionType === "credit" ? amount : "",
+        credit: t.transactionType === "credit" ? amount : 0,
 
         // Debit
-        debit: t.transactionType === "debit" ? amount : "",
+        debit: t.transactionType === "debit" ? amount : 0,
 
         // Running balance
         balance: runningBalance,
 
         // Currency
-        currency: t.currency || selectedCurrencyValue || "-",
+        currency: t.currency || selectedCurrencyValue || "",
       };
     });
 
@@ -839,7 +835,7 @@ printWindow.print();
 
     const accountHolder =
       selectedCustomer?.fullname ||
-      (selectedAccountNo ? stName || "-" : "All Accounts");
+      (selectedAccountNo ? stName || "" : "All Accounts");
 
     // =========================================================
     // 12. PREPARED STATEMENT DATA
@@ -989,19 +985,19 @@ printWindow.print();
       row.date || "",
 
       // Account No
-      row.accountNo ?? "-",
+      row.accountNo ?? "",
 
       // Transfer No
-      row.transferNo ?? "-",
+      row.transferNo ?? "",
 
       // Description
-      row.description || "-",
+      row.description || "",
 
       // Credit
-      row.credit === "" || row.credit == null ? "" : amount(row.credit),
+      amount(row.credit),
 
       // Debit
-      row.debit === "" || row.debit == null ? "" : amount(row.debit),
+      amount(row.debit),
 
       // Balance
       amount(row.balance),
@@ -1036,7 +1032,7 @@ printWindow.print();
         account || "All Accounts",
         "",
         "Currency",
-        currency || "-",
+        currency || "",
         "",
         "",
         "",
@@ -1383,47 +1379,45 @@ printWindow.print();
 
     XLSX.writeFile(workbook, fileName);
   };
-const printRecord = async (record, printWindow) => {
-  try {
-    const res = await http().get(
-      `/api/transaction/readbyid/${record.transactionId}`,
-    );
+  const printRecord = async (record, printWindow) => {
+    try {
+      const res = await http().get(
+        `/api/transaction/readbyid/${record.transactionId}`,
+      );
 
-    const allTransactions = res.data.data || [];
+      const allTransactions = res.data.data || [];
 
-    const debit = allTransactions.find(
-      (t) => t.transactionType === "debit",
-    );
+      const debit = allTransactions.find((t) => t.transactionType === "debit");
 
-    const credit = allTransactions.find(
-      (t) => t.transactionType === "credit",
-    );
+      const credit = allTransactions.find(
+        (t) => t.transactionType === "credit",
+      );
 
-    const base = debit || credit || record;
+      const base = debit || credit || record;
 
-    const receipt = {
-      transaction: {
-        ...base,
-        transactionNo: record.transactionNo,
-        transactionId: record.transactionId,
-        createdAt: record.createdAt,
-        isPass: record.isPass,
-        debit,
-        credit,
-      },
-    };
+      const receipt = {
+        transaction: {
+          ...base,
+          transactionNo: record.transactionNo,
+          transactionId: record.transactionId,
+          createdAt: record.createdAt,
+          isPass: record.isPass,
+          debit,
+          credit,
+        },
+      };
 
-    await handleReceiptPrint(receipt, printWindow);
-  } catch (err) {
-    console.error("Receipt printing error:", err);
+      await handleReceiptPrint(receipt, printWindow);
+    } catch (err) {
+      console.error("Receipt printing error:", err);
 
-    if (printWindow && !printWindow.closed) {
-      printWindow.close();
+      if (printWindow && !printWindow.closed) {
+        printWindow.close();
+      }
+
+      toast.error("Unable to print receipt.");
     }
-
-    toast.error("Unable to print receipt.");
-  }
-};
+  };
 
   const { data, terror } = SWR("/api/transaction/read", fetcher);
   const handleSearch = () => {
@@ -1449,7 +1443,7 @@ const printRecord = async (record, printWindow) => {
 
   // calculation of final amount after coission and exchange rate
 
-  const sigCanvas = useRef({});
+  const sigCanvas = useRef(null);
   const webcamRef = useRef(null);
 
   useEffect(() => {
@@ -1562,10 +1556,10 @@ const printRecord = async (record, printWindow) => {
   }, [selectedAccount, selectedCustomers]);
 
   //validate file
-  const MAX_SIZE = 30 * 1024;
+  const MAX_SIZE = 50 * 1024;
   const validateFileSize = (file) => {
     if (file.size > MAX_SIZE) {
-      message.error("Image size must be 20 KB or less");
+      message.error("Image size must be 50 KB or less");
       return false;
     }
     return true;
@@ -1656,7 +1650,12 @@ const printRecord = async (record, printWindow) => {
 
   // Clear signature
   const clearSignature = () => {
-    sigCanvas.current.clear();
+    const canvas = sigCanvas.current?.getCanvas?.();
+
+    if (canvas) {
+      canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
     setSignatureImage(null);
   };
 
@@ -1804,7 +1803,7 @@ const printRecord = async (record, printWindow) => {
 
     try {
       const { _id, ...rest } = values;
-
+      rest.transferNo = rest.transferNo ?? "";
       // ==========================================
       // GENERATE TRANSACTION ID
       // ==========================================
@@ -1892,7 +1891,7 @@ const printRecord = async (record, printWindow) => {
               "finalAmount",
             ].includes(key)
           ) {
-            fd.append(key, value);
+            fd.append(key, value ?? "");
           }
         });
 
@@ -2182,11 +2181,10 @@ const printRecord = async (record, printWindow) => {
       setCalc(false);
 
       // Reset uploaded files and signature canvas
-setCapturedImage(null);
-setSignatureImage(null);
-setScannedDoc(null);
-sigCanvas.current?.clear();
-
+      setCapturedImage(null);
+      setSignatureImage(null);
+      setScannedDoc(null);
+      clearSignature();
       // Reset edit-related states
       setEdit(false);
       setEditingRecordId(null);
@@ -2378,21 +2376,13 @@ sigCanvas.current?.clear();
         return;
       }
 
-     // Find the transaction currently being edited
-const editedRecord = transactions.find(
-  (transaction) =>
-    String(transaction._id) === String(editingRecordId),
-);
+      // Find the transaction currently being edited
+      const editedRecord = transactions.find(
+        (transaction) => String(transaction._id) === String(editingRecordId),
+      );
 
-
-
-
-// Send isEdit only when the existing record is already marked
-const editFlag = editedRecord
-  ? { isEdit: true }
-  : {};
-
-
+      // Send isEdit only when the existing record is already marked
+      const editFlag = editedRecord ? { isEdit: true } : {};
 
       // AMOUNTS
       const originalAmount = Number(values.amount || 0);
@@ -2419,9 +2409,9 @@ const editFlag = editedRecord
           }
         });
 
-      if (scannedDoc) {
-  fd.append("documents", scannedDoc);
-}
+        if (scannedDoc) {
+          fd.append("documents", scannedDoc);
+        }
         if (capturedImage) {
           fd.append("image", capturedImage);
         }
@@ -2437,8 +2427,6 @@ const editFlag = editedRecord
 
         return fd;
       };
-
-
 
       // ==========================================
       // PASSED TRANSACTION — SUBMIT EDIT REQUEST
@@ -2562,10 +2550,7 @@ const editFlag = editedRecord
           JSON.stringify(proposedCommission),
         );
 
-        requestData.append(
-          "proposedVault",
-          JSON.stringify(proposedVault),
-        );
+        requestData.append("proposedVault", JSON.stringify(proposedVault));
 
         if (scannedDoc) {
           requestData.append("documents", scannedDoc);
@@ -2579,10 +2564,7 @@ const editFlag = editedRecord
           requestData.append("signature", signatureImage);
         }
 
-        await http().post(
-          `/api/transaction/edit-request/${trId}`,
-          requestData,
-        );
+        await http().post(`/api/transaction/edit-request/${trId}`, requestData);
 
         mutate("/api/transaction/read");
 
@@ -2600,9 +2582,6 @@ const editFlag = editedRecord
         return;
       }
 
-
-
-
       // NORMAL TRANSACTION — EXISTING LOGIC UNCHANGED
       if (
         values.transaction !== "transfer" &&
@@ -2610,7 +2589,7 @@ const editFlag = editedRecord
       ) {
         const payload = {
           ...values,
-           ...editFlag,
+          ...editFlag,
           fullname: updatedFullname,
           accountNo: updatedAccountNo,
           user: myUser,
@@ -2630,7 +2609,7 @@ const editFlag = editedRecord
         // DEBIT
         const debitPayload = {
           ...values,
-  ...editFlag,
+          ...editFlag,
           user: myUser,
           branch: myBranch,
           transactionType: "debit",
@@ -2659,7 +2638,7 @@ const editFlag = editedRecord
 
         const creditPayload = {
           ...values,
-...editFlag,
+          ...editFlag,
           user: myUser,
           branch: myBranch,
           transactionType: "credit",
@@ -2743,12 +2722,11 @@ const editFlag = editedRecord
       toast.success("Transaction updated successfully!");
       form.resetFields();
 
-     // RESET UPLOADED FILES AND IMAGES
-setCapturedImage(null);
-setSignatureImage(null);
-setScannedDoc(null);
-sigCanvas.current?.clear();
-setExdCurrency("");
+      // RESET UPLOADED FILES AND IMAGES
+      setCapturedImage(null);
+      setSignatureImage(null);
+      setScannedDoc(null);
+      setExdCurrency("");
     } catch (err) {
       console.error("Update transaction error:", err);
       console.error("Backend error details:", err?.response?.data);
@@ -2814,6 +2792,12 @@ setExdCurrency("");
     return filtered;
   };
 
+// Filtered Transactions for Pagination
+const filteredTransactions = filterData(datasource || []);
+const filteredTransfers = filterData(datasourceTransfer || []);
+const filteredExchanges = filterData(datasourceExchange || []);
+
+
   // TRANSACTION HISTORY - GET CURRENT FILTERED DATA
   const getHistoryData = (tabKey = activeHistoryTab) => {
     let source = [];
@@ -2829,98 +2813,92 @@ setExdCurrency("");
     return filterData(source);
   };
 
+  // PRINT TRANSACTION HISTORY
+  const printTransactionHistory = () => {
+    const rows = getHistoryData();
 
-// PRINT TRANSACTION HISTORY
-const printTransactionHistory = () => {
-  const rows = getHistoryData();
+    if (!rows.length) {
+      message.warning("No transactions found to print.");
+      return;
+    }
 
-  if (!rows.length) {
-    message.warning("No transactions found to print.");
-    return;
-  }
+    const tabNames = {
+      1: "Transactions",
+      2: "Transfers",
+      3: "Exchanges",
+    };
 
-  const tabNames = {
-    1: "Transactions",
-    2: "Transfers",
-    3: "Exchanges",
-  };
+    const reportType = tabNames[activeHistoryTab] || "Transactions";
 
-  const reportType = tabNames[activeHistoryTab] || "Transactions";
+    // myBrand is already the FIRST branding record
+    const companyName = myBrand?.companyName || "Money Services";
+    const companyAddress = myBrand?.address || "";
+    const companyMobile = myBrand?.mobile || "";
+    const companyEmail = myBrand?.email || "";
 
-  // myBrand is already the FIRST branding record
-  const companyName = myBrand?.companyName || "Money Services";
-  const companyAddress = myBrand?.address || "";
-  const companyMobile = myBrand?.mobile || "";
-  const companyEmail = myBrand?.email || "";
+    // Reuse the existing logo URL from the component
+    const myLogo = logo || "";
 
-  // Reuse the existing logo URL from the component
-  const myLogo = logo || "";
+    const formatAmount = (value) =>
+      Number(value || 0).toLocaleString(undefined, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
 
+    const rowsHTML = rows
+      .map((record, index) => {
+        const amount = Number(record.amount || 0);
 
-  const formatAmount = (value) =>
-    Number(value || 0).toLocaleString(undefined, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
+        const credit =
+          record.transactionType === "credit" ? formatAmount(amount) : "0.00";
 
-  const rowsHTML = rows
-    .map((record, index) => {
-      const amount = Number(record.amount || 0);
+        const debit =
+          record.transactionType === "debit" ? formatAmount(amount) : "0.00";
 
-      const credit =
-        record.transactionType === "credit" ? formatAmount(amount) : "";
-
-      const debit =
-        record.transactionType === "debit" ? formatAmount(amount) : "";
-
-      return `
+        return `
         <tr>
           <td>${index + 1}</td>
-          <td>${record.accountNo || "-"}</td>
+          <td>${record.accountNo || ""}</td>
           <td>
             ${
               record.createdAt
                 ? dayjs(record.createdAt).format("DD-MM-YYYY")
-                : "-"
+                : ""
             }
           </td>
-          <td>${record.fullname || "-"}</td>
-          <td>${record.transactionId || "-"}</td>
-          <td>${record.transactionNo || "-"}</td>
-          <td>${record.details || "-"}</td>
-          <td>${record.exchangeRate || "-"}</td>
-          <td>${record.currency || "-"}</td>
+          <td>${record.fullname || ""}</td>
+          <td>${record.transactionId || ""}</td>
+          <td>${record.transactionNo || ""}</td>
+          <td>${record.details || ""}</td>
+          <td>${record.exchangeRate || ""}</td>
+          <td>${record.currency || ""}</td>
           <td class="amount credit">${credit}</td>
           <td class="amount debit">${debit}</td>
         </tr>
       `;
-    })
-    .join("");
+      })
+      .join("");
 
-  const totalCredit = rows.reduce(
-    (sum, row) =>
-      row.transactionType === "credit"
-        ? sum + Number(row.amount || 0)
-        : sum,
-    0
-  );
+    const totalCredit = rows.reduce(
+      (sum, row) =>
+        row.transactionType === "credit" ? sum + Number(row.amount || 0) : sum,
+      0,
+    );
 
-  const totalDebit = rows.reduce(
-    (sum, row) =>
-      row.transactionType === "debit"
-        ? sum + Number(row.amount || 0)
-        : sum,
-    0
-  );
+    const totalDebit = rows.reduce(
+      (sum, row) =>
+        row.transactionType === "debit" ? sum + Number(row.amount || 0) : sum,
+      0,
+    );
 
-  const printWindow = window.open("", "_blank", "width=1400,height=900");
+    const printWindow = window.open("", "_blank", "width=1400,height=900");
 
-  if (!printWindow) {
-    message.error("Please allow pop-ups to print the transaction history.");
-    return;
-  }
+    if (!printWindow) {
+      message.error("Please allow pop-ups to print the transaction history.");
+      return;
+    }
 
-  printWindow.document.write(`
+    printWindow.document.write(`
     <!DOCTYPE html>
     <html>
       <head>
@@ -3110,9 +3088,7 @@ const printTransactionHistory = () => {
                         ? dayjs(fromDate).format("DD-MM-YYYY")
                         : "Beginning"
                     } - ${
-                      toDate
-                        ? dayjs(toDate).format("DD-MM-YYYY")
-                        : "Present"
+                      toDate ? dayjs(toDate).format("DD-MM-YYYY") : "Present"
                     }`
                   : "All Dates"
               }
@@ -3175,9 +3151,8 @@ const printTransactionHistory = () => {
     </html>
   `);
 
-  printWindow.document.close();
-};
-
+    printWindow.document.close();
+  };
 
   // EXPORT TRANSACTION HISTORY TO EXCEL
   const exportTransactionHistoryToExcel = () => {
@@ -3239,23 +3214,23 @@ const printTransactionHistory = () => {
         const amount = Number(record.amount || 0);
         const type = String(record.transactionType || "").toLowerCase();
 
-        const credit = type === "credit" ? amount : "";
-        const debit = type === "debit" ? amount : "";
+        const credit = type === "credit" ? amount : 0;
+        const debit = type === "debit" ? amount : 0;
 
         return [
           index + 1,
           record.createdAt
             ? dayjs(record.createdAt).format("DD-MM-YYYY HH:mm")
-            : "-",
-          record.accountNo || "-",
-          record.fullname || "-",
-          record.transactionNo || "-",
-          record.transferNo || "-",
-          record.transactionId || "-",
+            : "",
+          record.accountNo || "",
+          record.fullname || "",
+          record.transactionNo || "",
+          record.transferNo || "",
+          record.transactionId || "",
           Number(record.exchangeRate || 0),
-          record.currency || "-",
+          record.currency || "",
           record.status || (record.isPass === "true" ? "Passed" : "Pending"),
-          record.details || "-",
+          record.details || "",
           credit,
           debit,
         ];
@@ -3392,13 +3367,13 @@ const printTransactionHistory = () => {
       title: "TRX No.",
       dataIndex: "transactionNo",
       width: 110,
-      render: (value) => value || "—",
+      render: (value) => value || "",
     },
     {
       title: "TRNFR No.",
       dataIndex: "transferNo",
       width: 110,
-      render: (value) => value || "—",
+      render: (value) => value || "",
     },
 
     {
@@ -3406,54 +3381,54 @@ const printTransactionHistory = () => {
       dataIndex: "details",
       width: 200,
       ellipsis: true,
-      render: (value) => value || "—",
+      render: (value) => value || "",
     },
 
-   {
-  title: "Photo",
-  dataIndex: "image",
-  width: 70,
-  render: (_, record) => (
-    <Avatar
-      src={
-        record.imageUrl ||
-        (record.image
-          ? `${API_URL}/uploads/transactions/${record.image.split("/").pop()}`
-          : undefined)
-      }
-      alt="image"
-      style={{ width: 28, height: 28, fontSize: 12 }}
-    >
-      {!record.image && record.fullname?.charAt(0)}
-    </Avatar>
-  ),
-},
-{
-  title: "Document",
-  key: "document",
-  width: 85,
-  align: "center",
-  render: (_, record) => {
-    const documentUrl = record.documentsUrl;
+    {
+      title: "Photo",
+      dataIndex: "image",
+      width: 70,
+      render: (_, record) => (
+        <Avatar
+          src={
+            record.imageUrl ||
+            (record.image
+              ? `${API_URL}/uploads/transactions/${record.image.split("/").pop()}`
+              : undefined)
+          }
+          alt="image"
+          style={{ width: 28, height: 28, fontSize: 12 }}
+        >
+          {!record.image && record.fullname?.charAt(0)}
+        </Avatar>
+      ),
+    },
+    {
+      title: "Document",
+      key: "document",
+      width: 85,
+      align: "center",
+      render: (_, record) => {
+        const documentUrl = record.documentsUrl;
 
-    return documentUrl ? (
-      <a
-        href={documentUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        title="Download transaction document"
-        className="!text-blue-600 hover:!text-blue-800"
-      >
-        <DownloadOutlined className="!text-lg !cursor-pointer" />
-      </a>
-    ) : (
-      <DownloadOutlined
-        className="!text-lg !text-gray-300 !cursor-not-allowed"
-        title="No document uploaded"
-      />
-    );
-  },
-},
+        return documentUrl ? (
+          <a
+            href={documentUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Download transaction document"
+            className="!text-blue-600 hover:!text-blue-800"
+          >
+            <DownloadOutlined className="!text-lg !cursor-pointer" />
+          </a>
+        ) : (
+          <DownloadOutlined
+            className="!text-lg !text-gray-300 !cursor-not-allowed"
+            title="No document uploaded"
+          />
+        );
+      },
+    },
     {
       title: "Print/Send",
       key: "actions",
@@ -3465,22 +3440,22 @@ const printTransactionHistory = () => {
         return (
           <Space size={12}>
             <PrinterOutlined
-             onClick={async () => {
-  if (disabled) return;
+              onClick={async () => {
+                if (disabled) return;
 
-  const printWindow = window.open(
-    "",
-    "_blank",
-    "width=900,height=750",
-  );
+                const printWindow = window.open(
+                  "",
+                  "_blank",
+                  "width=900,height=750",
+                );
 
-  if (!printWindow) {
-    toast.error("Please allow pop-ups to print the receipt.");
-    return;
-  }
+                if (!printWindow) {
+                  toast.error("Please allow pop-ups to print the receipt.");
+                  return;
+                }
 
-  await printRecord(record, printWindow);
-}}
+                await printRecord(record, printWindow);
+              }}
             />
             <MessageOutlined
               onClick={() => !disabled && sendToWhatsApp(record)}
@@ -3674,19 +3649,19 @@ Transaction Receipt
 
 Customer: ${record.fullname || customer.fullname}
 Account No: ${record.accountNo}
-Transaction No: ${record.transactionNo || "-"}
-Transaction ID: ${record.transactionId || "-"}
-Date: ${record.createdAt ? dayjs(record.createdAt).format("DD-MM-YYYY HH:mm") : "-"}
+Transaction No: ${record.transactionNo || ""}
+Transaction ID: ${record.transactionId || ""}
+Date: ${record.createdAt ? dayjs(record.createdAt).format("DD-MM-YYYY HH:mm") : ""}
 
-Transaction: ${record.transaction || "-"}
-Type: ${record.transactionType || "-"}
-Currency: ${record.currency || "-"}
+Transaction: ${record.transaction || ""}
+Type: ${record.transactionType || ""}
+Currency: ${record.currency || ""}
 Amount: ${Number(record.amount || 0).toLocaleString(undefined, {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })}
 
-Details: ${record.details || "-"}
+Details: ${record.details || ""}
 `;
 
     const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(
@@ -3821,135 +3796,357 @@ Details: ${record.details || "-"}
         {/* Account Selection */}
         <div className="mb-3 overflow-hidden rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
           <div className="flex flex-col gap-4 xl:flex-row xl:items-center">
-            {/* Left */}
-            <div className="flex items-center gap-3 shrink-0">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-indigo-300 shadow">
-                <BankOutlined className="text-white text-lg" />
-              </div>
-
-              <div>
-                <p className="text-[10px] !font-semibold !uppercase !tracking-[0.3em] !text-slate-500">
-                  Transaction
-                </p>
-
-                <h2 className="text-lg !font-bold !leading-none !text-slate-800">
-                  Customer Account
-                </h2>
-              </div>
-            </div>
-
-            {/* Search */}
-            <div className="w-full xl:max-w-[360px]">
-              <div className="flex items-start gap-3">
-                <div className="flex-1">
-                  <Select
-                    allowClear
-                    placeholder="🔍 Search customer..."
-                    options={accountOptions}
-                    className="w-full"
-                    value={selectedAccount ?? undefined}
-                    showSearch={{
-                      optionFilterProp: "label",
-                    }}
-                    onChange={(value) => {
-                      setSelectedAccount(value ?? null);
-                    }}
-                    classNames={{
-                      popup: {
-                        root: `
-        [&_.ant-select-item-option-selected]:!bg-blue-300
-        [&_.ant-select-item-option-active]:!bg-blue-300
-        [&_.ant-select-item-option-selected]:!text-slate-900
-      `,
-                      },
-                    }}
+            <div className="h-full min-h-[170px] flex-1 flex w-full flex-col items-center  gap-3 rounded-lg border border-dotted border-slate-200 px-3 py-4 mt-3 sm:flex-row sm:gap-6 sm:px-5 sm:py-5">
+              {/* Left - Account Header */}
+              <div className="flex shrink-0 items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 to-indigo-100 shadow-sm ">
+                  <Button
+                    type="primary"
+                    size="large"
+                    icon={<BankOutlined />}
+                    className="
+                          !flex !h-11 !w-12 !items-center !justify-center
+                          !rounded-xl
+                          !border !border-blue-400
+                          !bg-gradient-to-b !from-sky-400 !via-blue-600 !to-blue-800
+                          !text-white
+                          !shadow-[0_5px_0_#1e3a8a,0_8px_15px_rgba(37,99,235,0.35)]
+                          hover:!from-sky-300 hover:!via-blue-500 hover:!to-blue-700
+                          hover:!shadow-[0_6px_0_#1e3a8a,0_10px_20px_rgba(37,99,235,0.4)]
+                          active:!translate-y-1
+                          active:!shadow-[0_1px_0_#1e3a8a,0_3px_6px_rgba(37,99,235,0.3)]
+                          !transition-all !duration-200
+                          [&_.anticon]:!text-xl
+                        "
+                    onClick={() => setOpenBalanceModal(true)}
                   />
                 </div>
+
+                <div className="leading-tight">
+                  <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.22em] text-blue-500">
+                    Transaction
+                  </p>
+                  <h2 className="text-lg font-extrabold tracking-tight text-slate-800">
+                    Customer Account
+                  </h2>
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    Select an account to view balances
+                  </p>
+                </div>
+              </div>
+
+              {/* Search - Account Selector */}
+              <div className="w-full xl:max-w-[380px]">
+                <Select
+                  allowClear
+                  size="large"
+                  placeholder="Search customer account..."
+                  options={accountOptions}
+                  className="w-full account-select"
+                  value={selectedAccount ?? undefined}
+                  showSearch={{
+                    optionFilterProp: "label",
+                  }}
+                  onChange={(value) => {
+                    setSelectedAccount(value ?? null);
+                  }}
+                  classNames={{
+                    popup: {
+                      root: `
+          [&_.ant-select-item-option-selected]:!bg-blue-100
+          [&_.ant-select-item-option-active]:!bg-blue-50
+          [&_.ant-select-item-option-selected]:!text-blue-900
+        `,
+                    },
+                  }}
+                  styles={{
+                    popup: {
+                      root: {
+                        borderRadius: 12,
+                        overflow: "hidden",
+                      },
+                    },
+                  }}
+                />
               </div>
             </div>
 
-            {/* Customer */}
+            {/* Customer Account Card */}
             {selectedCustomers.map((c) => (
               <div
                 key={c._id || c.accountNo}
-                className="flex items-center gap-5 xl:ml-auto"
+                className="mt-4  rounded-sm border border-slate-200 bg-white p-4 shadow-[0_4px_18px_rgba(15,23,42,0.06)] sm:p-5  ml-auto mt-4 w-full max-w-4xl"
               >
-                {/* Profile */}
-                <div className="flex items-center gap-3 min-w-0">
-                 <Image
-  src={
-    c.profileUrl ||
-    (c.profile?.startsWith("http")
-      ? c.profile
-      : c.profile
-        ? `${API_URL}${c.profile}`
-        : undefined)
-  }
-  width={48}
-  height={48}
-  preview={false}
-  className="!h-12 !w-12 flex-shrink-0 rounded-full border-2 border-blue-100 object-cover"
-/>
-
-                  <div className="flex-1 min-w-0">
-                    <h3
-                      className="truncate text-base md:text-lg font-bold text-slate-800"
-                      title={c.fullname}
+                <div className="flex flex-col gap-5 lg:flex-row lg:items-center">
+                  {/* Customer Profile */}
+                  <div className="flex min-w-0 items-center gap-4 lg:w-[280px] lg:shrink-0">
+                    <Avatar
+                      size={75}
+                      src={
+                        c.profileUrl ||
+                        (c.profile?.startsWith("http")
+                          ? c.profile
+                          : c.profile
+                            ? `${API_URL}${c.profile}`
+                            : undefined)
+                      }
+                      className="!shrink-0 !rounded-none !border-2 !border-slate-100 !bg-blue-50 !text-2xl !font-bold !text-blue-700 [&_.ant-avatar-string]:!leading-[64px]"
                     >
-                      {c.fullname}
-                    </h3>
+                      {(c.fullname || "C").charAt(0).toUpperCase()}
+                    </Avatar>
 
-                    <Tag
-                      color="blue"
-                      className="!mt-1 !rounded-full !px-2 !py-0 !text-xs !font-medium"
-                    >
-                      #{c.accountNo}
-                    </Tag>
+                    <div className="min-w-0">
+                      <p className="mb-1 text-[12px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                        NAME | نام
+                      </p>
+
+                      <h3
+                        className="break-words text-base font-bold leading-snug text-slate-800 sm:text-lg"
+                        title={c.fullname}
+                      >
+                        {c.fullname}
+                      </h3>
+
+                      <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-blue-100 bg-blue-50 px-3 py-1">
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-blue-500">
+                          Acc No | شماره حساب
+                        </span>
+                        <span className="text-xs font-bold text-blue-800">
+                          #{c.accountNo}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Currency Balances */}
+                  <div className="min-w-0 flex-1 lg:border-l lg:border-slate-100 lg:pl-5">
+                    <div className="mb-3 flex items-center justify-between">
+                      <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
+                        Account Balances | بيلانس حسابات
+                      </p>
+                      <span className="text-[11px] font-medium text-slate-400">
+                        {Object.keys(c.balances || {}).length} Currencies |
+                        اسعار
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {Object.entries(c.balances || {}).map(
+                        ([currency, balance]) => {
+                          const isNegative = Number(balance) < 0;
+                          const isSelected = selectedCurrency === currency;
+
+                          return (
+                            <button
+                              key={currency}
+                              type="button"
+                              onClick={() => {
+                                setSelectedCurrency(currency);
+                                form.setFieldsValue({ currency });
+                              }}
+                              className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-sm border px-4 py-2.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:shadow-sm ${
+                                isSelected
+                                  ? "border-blue-400 bg-blue-50 ring-2 ring-blue-100"
+                                  : "border-slate-200 bg-slate-50 hover:border-slate-300 hover:bg-white"
+                              }`}
+                            >
+                              <span
+                                className={`text-sm font-bold tracking-wide ${
+                                  isSelected
+                                    ? "text-blue-800"
+                                    : "text-slate-600"
+                                }`}
+                              >
+                                {currency}
+                              </span>
+
+                              <span
+                                className={`whitespace-nowrap text-sm font-bold tabular-nums sm:text-base ${
+                                  isNegative
+                                    ? "text-red-600"
+                                    : "text-emerald-700"
+                                }`}
+                              >
+                                {Number(balance).toLocaleString(undefined, {
+                                  minimumFractionDigits: 0,
+                                  maximumFractionDigits: 0,
+                                })}
+                              </span>
+                            </button>
+                          );
+                        },
+                      )}
+
+                      {Object.keys(c.balances || {}).length === 0 && (
+                        <p className="col-span-full rounded-sm border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-center text-sm text-slate-400">
+                          No currency balances available
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                {/* Balances */}
-                <div className="flex flex-wrap gap-2 !text-2xl">
-                  {Object.entries(c.balances || {}).map(
-                    ([currency, balance]) => (
-                      <Tag
-                        key={currency}
-                        className={`!flex !items-center !justify-between
-                                        !w-full
-                                        !min-w-0
-                                        !rounded-lg
-                                        !px-2 md:!px-3
-                                        !py-1
-                                        !text-xs md:!text-sm
-                                        !font-medium
-                                        !border
-                                        transition-all duration-200
-                                        ${
-                                          selectedCurrency === currency
-                                            ? Number(balance) < 0
-                                              ? "!bg-red-600 !text-white !border-red-600"
-                                              : "!bg-blue-600 !text-white !border-blue-600"
-                                            : Number(balance) < 0
-                                              ? "!bg-red-50 !text-red-600 !border-red-300 hover:!bg-red-100"
-                                              : "!bg-blue-50 !text-blue-700 !border-blue-300 hover:!bg-blue-100"
-                                        }`}
-                        onClick={() => {
-                          setSelectedCurrency(currency);
-                          form.setFieldsValue({ currency });
-                        }}
-                      >
-                        <span className="font-semibold">{currency}</span>
+                {/* Balance Modal */}
 
-                        <span className="ml-2 truncate text-right">
-                          {Number(balance).toLocaleString(undefined, {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
+                <Modal
+                  open={openBalanceModal}
+                  onCancel={() => setOpenBalanceModal(false)}
+                  footer={null}
+                  centered
+                  width={650}
+                  title={null}
+                  styles={{
+                    body: { padding: "8px" },
+                  }}
+                >
+                  <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white  w-full">
+                    {/* Header */}
+                    <div className="flex w-full flex-col items-center justify-center gap-1 border-b border-slate-100 bg-gradient-to-r from-blue-50 to-white px-4 py-4 text-center sm:px-5">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600 sm:text-xs">
+                        Customer Account Balance
+                        <span className="mx-2 text-slate-300">|</span>
+                        بيلانس حساب مشتري
+                      </p>
+
+                      <h2 className="text-lg font-extrabold tracking-tight text-slate-800 sm:text-xl">
+                        Account Summary
+                        <span className="mx-2 font-medium text-slate-300">
+                          |
                         </span>
-                      </Tag>
-                    ),
-                  )}
-                </div>
+                        خلاصه حساب
+                      </h2>
+                    </div>
+
+                    {/* Customer Information */}
+                    <div className="flex items-center gap-4 border-b border-slate-100 p-5">
+                      <Avatar
+                        shape="square"
+                        size={90}
+                        src={
+                          c.profileUrl ||
+                          (c.profile?.startsWith("http")
+                            ? c.profile
+                            : c.profile
+                              ? `${API_URL}${c.profile}`
+                              : undefined)
+                        }
+                        className="!rounded-sm !border !border-slate-200 !bg-blue-50 !text-2xl !font-bold !text-blue-700"
+                      >
+                        {(c.fullname || "C").charAt().toUpperCase()}
+                      </Avatar>
+
+                      <div className="min-w-0">
+                        <h3 className="mt-1 break-words text-lg font-bold text-slate-800">
+                          {c.fullname}
+                        </h3>
+                        <span className="mt-2 inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                          Account No. | شماره حساب: #{c.accountNo}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Balances */}
+                    <div className="bg-white px-4 py-5 sm:px-6 sm:py-6">
+                      {/* Balance Heading */}
+                      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-800">
+                            Account Balances
+                          </h3>
+                          <p className="mt-1 text-xs text-slate-400">
+                            بیلانس حسابات
+                          </p>
+                        </div>
+
+                        <span className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
+                          {Object.keys(c.balances || {}).length} Currencies
+                        </span>
+                      </div>
+
+                      {/* Balance Cards */}
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {Object.entries(c.balances || {}).map(
+                          ([currency, balance]) => {
+                            const isNegative = Number(balance) < 0;
+
+                            return (
+                              <div
+                                key={currency}
+                                className={`relative flex min-h-[82px] items-center justify-between gap-3 overflow-hidden rounded-xl border px-4 py-4 transition-all duration-200 hover:shadow-md ${
+                                  isNegative
+                                    ? "border-red-100 bg-gradient-to-r from-red-50/80 to-white"
+                                    : "border-emerald-100 bg-gradient-to-r from-emerald-50/80 to-white"
+                                }`}
+                              >
+                                {/* Left Accent */}
+                                <div
+                                  className={`absolute left-0 top-0 h-full w-1 ${
+                                    isNegative ? "bg-red-500" : "bg-emerald-500"
+                                  }`}
+                                />
+
+                                <div className="min-w-0 pl-2">
+                                  <p className="text-xs font-extrabold tracking-wider text-slate-500">
+                                    {currency}
+                                  </p>
+                                  <p className="mt-1 text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                                    Account Balance
+                                  </p>
+                                </div>
+
+                                <div className="text-right">
+                                  <p
+                                    className={`whitespace-nowrap text-base font-extrabold tabular-nums sm:text-lg ${
+                                      isNegative
+                                        ? "text-red-600"
+                                        : "text-emerald-700"
+                                    }`}
+                                  >
+                                    {Number(balance).toLocaleString(undefined, {
+                                      minimumFractionDigits: 2,
+                                      maximumFractionDigits: 2,
+                                    })}
+                                  </p>
+
+                                  <span
+                                    className={`mt-1 inline-block text-[10px] font-semibold ${
+                                      isNegative
+                                        ? "text-red-400"
+                                        : "text-emerald-600"
+                                    }`}
+                                  >
+                                    {isNegative
+                                      ? "Negative Balance"
+                                      : "Positive Balance"}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          },
+                        )}
+                      </div>
+
+                      {/* Empty State */}
+                      {Object.keys(c.balances || {}).length === 0 && (
+                        <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center">
+                          <p className="text-sm font-medium text-slate-500">
+                            No account balances available
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Footer */}
+                    <div className="border-t border-slate-200 bg-slate-50 px-5 py-4 text-center">
+                      <p className="text-xs font-medium tracking-wide text-slate-400">
+                        CUSTOMER ACCOUNT BALANCE STATEMENT
+                      </p>
+                      <p className="mt-1 text-[11px] text-slate-400">
+                        Customer Financial Summary
+                      </p>
+                    </div>
+                  </div>
+                </Modal>
               </div>
             ))}
           </div>
@@ -3976,15 +4173,15 @@ Details: ${record.details || "-"}
                     title="Calculate"
                     onClick={handleCalculate}
                     className="group !flex !h-11 !w-11 !items-center !justify-center
-      !rounded-xl !border !border-blue-300
-      !bg-gradient-to-b !from-white !via-blue-50 !to-blue-200
-      !text-blue-700
-      !shadow-[0_4px_0_#93c5fd,0_6px_10px_rgba(37,99,235,0.20)]
-      transition-all duration-200
-      hover:!-translate-y-1 hover:!border-blue-400
-      hover:!from-blue-500 hover:!to-indigo-600 hover:!text-white
-      hover:!shadow-[0_6px_0_#3730a3,0_10px_18px_rgba(37,99,235,0.30)]
-      active:!translate-y-1 active:!shadow-none"
+                    !rounded-xl !border !border-blue-300
+                    !bg-gradient-to-b !from-white !via-blue-50 !to-blue-200
+                    !text-blue-700
+                    !shadow-[0_4px_0_#93c5fd,0_6px_10px_rgba(37,99,235,0.20)]
+                    transition-all duration-200
+                    hover:!-translate-y-1 hover:!border-blue-400
+                    hover:!from-blue-500 hover:!to-indigo-600 hover:!text-white
+                    hover:!shadow-[0_6px_0_#3730a3,0_10px_18px_rgba(37,99,235,0.30)]
+                    active:!translate-y-1 active:!shadow-none"
                   >
                     <SwapOutlined className="!text-xl transition-transform duration-300 group-hover:rotate-180" />
                   </Button>
@@ -4323,6 +4520,15 @@ Details: ${record.details || "-"}
                             placeholder="Select currency"
                             onChange={(val) => setSelectedToCurrency(val)}
                             className="!rounded-sm"
+                            classNames={{
+                              popup: {
+                                root: `
+      
+                          [&_.ant-select-item-option-active]:!bg-blue-300
+                          [&_.ant-select-item-option-selected]:!text-slate-900
+                        `,
+                              },
+                            }}
                           >
                             {currencies.map((c) => (
                               <Select.Option
@@ -4581,6 +4787,13 @@ Details: ${record.details || "-"}
                           maxCount={1}
                           fileList={scannedDoc ? [scannedDoc] : []}
                           beforeUpload={(file) => {
+                            if (file.size > 300 * 1024) {
+                              message.error(
+                                "Upload not allowed. Maximum file size is 300 KB.",
+                              );
+                              return Upload.LIST_IGNORE;
+                            }
+
                             setScannedDoc(file);
                             return false;
                           }}
@@ -4785,7 +4998,10 @@ Details: ${record.details || "-"}
                           <Table
                             rowKey="_id"
                             columns={columns}
-                            dataSource={filterData(datasource || [])}
+                            dataSource={filteredTransactions.slice(
+                              (historyPage - 1) * 10,
+                              historyPage * 10,
+                            )}
                             bordered
                             sticky
                             size="small"
@@ -4809,15 +5025,74 @@ Details: ${record.details || "-"}
                                 />
                               ),
                             }}
-                            pagination={{
-                              current: historyPage,
-                              pageSize: 10,
-                              size: "small",
-                              showSizeChanger: false,
-                              onChange: (page) => setHistoryPage(page),
-                            }}
+                            pagination={false}
                             scroll={{ x: "max-content" }}
                           />
+
+                          {/* Custom Pagination */}
+                          <div className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/80 px-4 py-3">
+                            {(() => {
+                              const totalPages = Math.max(
+                                1,
+                                Math.ceil(filteredTransactions.length / 10),
+                              );
+
+                              return (
+                                <>
+                                  {/* First */}
+                                  <Button
+                                    size="small"
+                                    disabled={historyPage === 1}
+                                    onClick={() => setHistoryPage(1)}
+                                    className="!h-8 !w-8 !rounded-lg !border-slate-200 !font-bold !shadow-sm"
+                                  >
+                                    «
+                                  </Button>
+
+                                  {/* Previous */}
+                                  <Button
+                                    size="small"
+                                    disabled={historyPage === 1}
+                                    onClick={() =>
+                                      setHistoryPage((p) => Math.max(1, p - 1))
+                                    }
+                                    className="!h-8 !w-8 !rounded-lg !border-slate-200 !font-bold !shadow-sm"
+                                  >
+                                    ‹
+                                  </Button>
+
+                                  {/* Current Page */}
+                                  <span className="flex h-8 min-w-9 items-center justify-center rounded-lg border border-blue-500 bg-gradient-to-b from-blue-500 to-blue-700 px-2 text-sm font-bold text-white shadow-md">
+                                    {historyPage}
+                                  </span>
+
+                                  {/* Next */}
+                                  <Button
+                                    size="small"
+                                    disabled={historyPage >= totalPages}
+                                    onClick={() =>
+                                      setHistoryPage((p) =>
+                                        Math.min(totalPages, p + 1),
+                                      )
+                                    }
+                                    className="!h-8 !w-8 !rounded-lg !border-slate-200 !font-bold !shadow-sm"
+                                  >
+                                    ›
+                                  </Button>
+
+                                  {/* Last */}
+                                  <Button
+                                    size="small"
+                                    disabled={historyPage >= totalPages}
+                                    onClick={() => setHistoryPage(totalPages)}
+                                    className="!h-8 !w-8 !rounded-lg !border-slate-200 !font-bold !shadow-sm"
+                                  >
+                                    »
+                                  </Button>
+                                </>
+                              );
+                            })()}
+                          </div>
                         </div>
                       </div>
                     ),
@@ -4837,7 +5112,10 @@ Details: ${record.details || "-"}
                           <Table
                             rowKey="_id"
                             columns={columns}
-                            dataSource={filterData(datasourceTransfer || [])}
+                            dataSource={filteredTransfers.slice(
+                              (historyPage - 1) * 10,
+                              historyPage * 10,
+                            )}
                             bordered
                             sticky
                             size="small"
@@ -4861,15 +5139,70 @@ Details: ${record.details || "-"}
                                 />
                               ),
                             }}
-                            pagination={{
-                              current: historyPage,
-                              pageSize: 10,
-                              size: "small",
-                              showSizeChanger: false,
-                              onChange: (page) => setHistoryPage(page),
-                            }}
+                            pagination={false}
                             scroll={{ x: "max-content" }}
                           />
+
+                      
+                          {/* Custom Transfers Pagination */}
+                          <div className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/80 px-4 py-3">
+                            {(() => {
+                              const totalPages = Math.max(
+                                1,
+                                Math.ceil(filteredTransfers.length / 10),
+                              );
+
+                              return (
+                                <>
+                                  <Button
+                                    size="small"
+                                    disabled={historyPage === 1}
+                                    onClick={() => setHistoryPage(1)}
+                                    className="!h-8 !w-8 !rounded-lg !border-slate-200 !font-bold !shadow-sm"
+                                  >
+                                    «
+                                  </Button>
+
+                                  <Button
+                                    size="small"
+                                    disabled={historyPage === 1}
+                                    onClick={() =>
+                                      setHistoryPage((p) => Math.max(1, p - 1))
+                                    }
+                                    className="!h-8 !w-8 !rounded-lg !border-slate-200 !font-bold !shadow-sm"
+                                  >
+                                    ‹
+                                  </Button>
+
+                                  <span className="flex h-8 min-w-9 items-center justify-center rounded-lg border border-blue-500 bg-gradient-to-b from-blue-500 to-blue-700 px-2 text-sm font-bold text-white shadow-md">
+                                    {historyPage}
+                                  </span>
+
+                                  <Button
+                                    size="small"
+                                    disabled={historyPage >= totalPages}
+                                    onClick={() =>
+                                      setHistoryPage((p) =>
+                                        Math.min(totalPages, p + 1),
+                                      )
+                                    }
+                                    className="!h-8 !w-8 !rounded-lg !border-slate-200 !font-bold !shadow-sm"
+                                  >
+                                    ›
+                                  </Button>
+
+                                  <Button
+                                    size="small"
+                                    disabled={historyPage >= totalPages}
+                                    onClick={() => setHistoryPage(totalPages)}
+                                    className="!h-8 !w-8 !rounded-lg !border-slate-200 !font-bold !shadow-sm"
+                                  >
+                                    »
+                                  </Button>
+                                </>
+                              );
+                            })()}
+                          </div>
                         </div>
                       </div>
                     ),
@@ -4889,7 +5222,10 @@ Details: ${record.details || "-"}
                           <Table
                             rowKey="_id"
                             columns={columns}
-                            dataSource={filterData(datasourceExchange || [])}
+                            dataSource={filteredExchanges.slice(
+                              (historyPage - 1) * 10,
+                              historyPage * 10,
+                            )}
                             bordered
                             sticky
                             size="small"
@@ -4905,23 +5241,76 @@ Details: ${record.details || "-"}
                                       </h3>
                                       <p className="mt-1 text-sm text-gray-500">
                                         {searchText
-                                          ? `No transaction records match "${searchText}".`
-                                          : "There are no transaction records to display."}
+                                          ? `No exchange records match "${searchText}".`
+                                          : "There are no exchange records to display."}
                                       </p>
                                     </div>
                                   }
                                 />
                               ),
                             }}
-                            pagination={{
-                              current: historyPage,
-                              pageSize: 10,
-                              size: "small",
-                              showSizeChanger: false,
-                              onChange: (page) => setHistoryPage(page),
-                            }}
+                            pagination={false}
                             scroll={{ x: "max-content" }}
                           />
+
+                          <div className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3">
+                            {(() => {
+                              const totalPages = Math.max(
+                                1,
+                                Math.ceil(filteredExchanges.length / 10),
+                              );
+
+                              return (
+                                <>
+                                  <Button
+                                    size="small"
+                                    disabled={historyPage === 1}
+                                    onClick={() => setHistoryPage(1)}
+                                    className="!h-8 !w-8 !rounded-lg !border-slate-200 !font-bold"
+                                  >
+                                    «
+                                  </Button>
+
+                                  <Button
+                                    size="small"
+                                    disabled={historyPage === 1}
+                                    onClick={() =>
+                                      setHistoryPage((p) => Math.max(1, p - 1))
+                                    }
+                                    className="!h-8 !w-8 !rounded-lg !border-slate-200 !font-bold"
+                                  >
+                                    ‹
+                                  </Button>
+
+                                  <span className="flex h-8 min-w-9 items-center justify-center rounded-lg border border-blue-500 bg-gradient-to-b from-blue-500 to-blue-700 px-2 text-sm font-bold text-white shadow-md">
+                                    {historyPage}
+                                  </span>
+
+                                  <Button
+                                    size="small"
+                                    disabled={historyPage >= totalPages}
+                                    onClick={() =>
+                                      setHistoryPage((p) =>
+                                        Math.min(totalPages, p + 1),
+                                      )
+                                    }
+                                    className="!h-8 !w-8 !rounded-lg !border-slate-200 !font-bold"
+                                  >
+                                    ›
+                                  </Button>
+
+                                  <Button
+                                    size="small"
+                                    disabled={historyPage >= totalPages}
+                                    onClick={() => setHistoryPage(totalPages)}
+                                    className="!h-8 !w-8 !rounded-lg !border-slate-200 !font-bold"
+                                  >
+                                    »
+                                  </Button>
+                                </>
+                              );
+                            })()}
+                          </div>
                         </div>
                       </div>
                     ),

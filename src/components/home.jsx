@@ -76,6 +76,7 @@ const Login = () => {
       const branding = await httpReq.get("/api/branding/read", {
         withCredentials: true,
       });
+
       localStorage.setItem("branding", JSON.stringify(branding.data));
 
       //  RUN PROGRESS AFTER SUCCESS
@@ -276,7 +277,7 @@ const Login = () => {
             <img
               src={myLogo}
               alt="Yadgar Tech"
-              className="w-24 drop-shadow-2xl"
+              className="w-40 drop-shadow-2xl"
             />
           </div>
 
@@ -378,7 +379,15 @@ const Login = () => {
 
             <div className="mt-5 flex items-center justify-center gap-2 text-xs text-gray-400">
               <SafetyCertificateOutlined className="text-emerald-400" />
-              Protected with 256-bit SSL Encryption
+              Developed by{" "}
+              <a
+                href="https://yadgar.net"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-orange-500 hover:text-orange-400 hover:underline transition-colors"
+              >
+                Yadgar Tech
+              </a>
             </div>
           </Card>
         </div>

@@ -23,9 +23,7 @@ import {
 } from "antd";
 const API_URL = import.meta.env.VITE_API_URL;
 
-const myBrand = JSON.parse(
-  localStorage.getItem("branding") || "{}"
-);
+const myBrand = JSON.parse(localStorage.getItem("branding") || "{}");
 
 const brandData = myBrand?.data?.[0] || {};
 
@@ -36,7 +34,6 @@ const myLogo = logoPath.startsWith("http")
   : logoPath
     ? `${API_URL?.replace(/\/$/, "")}/${logoPath.replace(/^\//, "")}`
     : "";
-
 
 import { useSelector, useDispatch } from "react-redux";
 
@@ -70,8 +67,9 @@ const Commissions = () => {
   const [selectedCurrency, setSelectedCurrency] = useState("");
   const [resultText, setResultText] = useState("");
   const [searchText, setSearchText] = useState("");
-const [balanceView, setBalanceView] = useState("today");
-
+  const [balanceView, setBalanceView] = useState("today");
+  const [commissionPage, setCommissionPage] = useState(1);
+  const [activeCommissionTab, setActiveCommissionTab] = useState("today");
   const dispatch = useDispatch();
   const [form] = Form.useForm();
   const [statementForm] = Form.useForm();
@@ -181,24 +179,24 @@ const [balanceView, setBalanceView] = useState("today");
     );
   });
 
- const summaryCommissions =
-  balanceView === "today" ? todayCommissions : comissions;
+  const summaryCommissions =
+    balanceView === "today" ? todayCommissions : comissions;
 
-const summaryTotals = summaryCommissions.reduce((acc, item) => {
-  const currency = item.currency || "Unknown";
+  const summaryTotals = summaryCommissions.reduce((acc, item) => {
+    const currency = item.currency || "Unknown";
 
-  if (!acc[currency]) {
-    acc[currency] = {
-      credit: 0,
-      debit: 0,
-    };
-  }
+    if (!acc[currency]) {
+      acc[currency] = {
+        credit: 0,
+        debit: 0,
+      };
+    }
 
-  acc[currency].credit += Number(item.credit || 0);
-  acc[currency].debit += Number(item.debit || 0);
+    acc[currency].credit += Number(item.credit || 0);
+    acc[currency].debit += Number(item.debit || 0);
 
-  return acc;
-}, {});
+    return acc;
+  }, {});
 
   // Filter by account
   const accountFiltered = (comissions || []).filter(
@@ -1454,6 +1452,9 @@ body {
     toast.success(`${filteredData.length} transactions exported to Excel.`);
   };
 
+  useEffect(() => {
+    setCommissionPage(1);
+  }, [searchText]);
   // search function
   const filterData = (data) => {
     if (!searchText) return data;
@@ -1595,7 +1596,6 @@ body {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 self-start md:self-auto">
-             
               <Button
                 type="primary"
                 icon={<PlusOutlined />}
@@ -1612,153 +1612,146 @@ body {
           </div>
         </div>
 
+        {/* GLOBAL OUTSTANDING DEBIT ALERT */}
+        {(() => {
+          const lastTransaction = [...(comissions || [])]
+            .filter(
+              (item) =>
+                dayjs(item.createdAt).isValid() &&
+                (Number(item.debit || 0) > 0 || Number(item.credit || 0) > 0),
+            )
+            .sort(
+              (a, b) =>
+                dayjs(b.createdAt).valueOf() - dayjs(a.createdAt).valueOf(),
+            )[0];
 
-{/* GLOBAL OUTSTANDING DEBIT ALERT */}
-{(() => {
-  const lastTransaction = [...(comissions || [])]
-    .filter(
-      (item) =>
-        dayjs(item.createdAt).isValid() &&
-        (Number(item.debit || 0) > 0 ||
-          Number(item.credit || 0) > 0)
-    )
-    .sort(
-      (a, b) =>
-        dayjs(b.createdAt).valueOf() -
-        dayjs(a.createdAt).valueOf()
-    )[0];
+          if (!lastTransaction || Number(lastTransaction.debit || 0) <= 0) {
+            return null;
+          }
 
-  if (!lastTransaction || Number(lastTransaction.debit || 0) <= 0) {
-    return null;
-  }
+          return (
+            <div className="mx-4 mb-5 rounded-xl border border-red-300 bg-red-50 p-4 shadow-sm md:mx-6">
+              <div className="flex items-center gap-2">
+                <span className="h-3 w-3 rounded-full bg-red-500" />
+                <p className="font-bold text-red-700">
+                  Outstanding Debit Alert
+                </p>
+              </div>
 
-  return (
-    <div className="mx-4 mb-5 rounded-xl border border-red-300 bg-red-50 p-4 shadow-sm md:mx-6">
-      <div className="flex items-center gap-2">
-        <span className="h-3 w-3 rounded-full bg-red-500" />
-        <p className="font-bold text-red-700">
-          Outstanding Debit Alert
-        </p>
-      </div>
+              <p className="mt-2 text-sm text-red-700">
+                The latest commission movement was a Debit of{" "}
+                <strong>
+                  {Number(lastTransaction.debit).toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}{" "}
+                  {lastTransaction.currency}
+                </strong>
+                . A Credit has not been recorded after this Debit.
+              </p>
 
-      <p className="mt-2 text-sm text-red-700">
-        The latest commission movement was a Debit of{" "}
-        <strong>
-          {Number(lastTransaction.debit).toLocaleString("en-US", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}{" "}
-          {lastTransaction.currency}
-        </strong>.
-        A Credit has not been recorded after this Debit.
-      </p>
+              <p className="mt-1 text-xs text-red-500">
+                Account: {lastTransaction.accountNo} | Date:{" "}
+                {dayjs(lastTransaction.createdAt).format("DD-MM-YYYY")}
+              </p>
+            </div>
+          );
+        })()}
 
-      <p className="mt-1 text-xs text-red-500">
-        Account: {lastTransaction.accountNo} | 
-        Date: {dayjs(lastTransaction.createdAt).format("DD-MM-YYYY")}
-      </p>
-    </div>
-  );
-})()}
-
-
-
-    
-{/* Balance Report */}
-<div className="mb-8">
-  <div className="mb-4 flex flex-col gap-3 px-4 md:flex-row md:items-center md:justify-between md:px-6">
-    <div>
-      <h2 className="text-lg font-bold text-slate-800">
-        {balanceView === "today" ? "Today's Balance" : "All-Balance"}
-      </h2>
-      <p className="mt-1 text-sm text-slate-500">
-        Credit, debit, and net totals by currency
-      </p>
-    </div>
-
-    <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-1">
-      <Button
-        type={balanceView === "today" ? "primary" : "text"}
-        onClick={() => setBalanceView("today")}
-        className="!rounded-md"
-      >
-        Today
-      </Button>
-
-      <Button
-        type={balanceView === "all" ? "primary" : "text"}
-        onClick={() => setBalanceView("all")}
-        className="!rounded-md"
-      >
-        All Balance
-      </Button>
-    </div>
-  </div>
-
-  <Row gutter={[16, 16]} className="!flex !justify-center !w-full">
-    {Object.entries(summaryTotals).map(([currency, total]) => {
-      const net = total.credit - total.debit;
-
-      return (
-        <Col xs={24} sm={12} md={8} lg={6} key={currency}>
-          <div className="h-full rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
-            <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-base font-bold text-slate-800">
-                {currency}
-              </h3>
-              <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">
-                Balance
-              </span>
+        {/* Balance Report */}
+        <div className="mb-8">
+          <div className="mb-4 flex flex-col gap-3 px-4 md:flex-row md:items-center md:justify-between md:px-6">
+            <div>
+              <h2 className="text-lg font-bold text-slate-800">
+                {balanceView === "today" ? "Today's Balance" : "All-Balance"}
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Credit, debit, and net totals by currency
+              </p>
             </div>
 
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <span className="flex items-center gap-2 text-sm font-medium text-slate-500">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                Credit
-              </span>
-              <span className="text-base font-bold tabular-nums text-emerald-700">
-                {Number(total.credit || 0).toLocaleString("en-US", {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
-              </span>
-            </div>
-
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <span className="flex items-center gap-2 text-sm font-medium text-slate-500">
-                <span className="h-2 w-2 rounded-full bg-red-500" />
-                Debit
-              </span>
-              <span className="text-base font-bold tabular-nums text-red-700">
-                {Number(total.debit || 0).toLocaleString("en-US", {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-3">
-              <span className="text-sm font-semibold text-slate-600">
-                Net Balance
-              </span>
-              <span
-                className={`text-lg font-extrabold tabular-nums ${
-                  net >= 0 ? "text-blue-700" : "text-red-700"
-                }`}
+            <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-1">
+              <Button
+                type={balanceView === "today" ? "primary" : "text"}
+                onClick={() => setBalanceView("today")}
+                className="!rounded-md"
               >
-                {net.toLocaleString("en-US", {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
-              </span>
+                Today
+              </Button>
+
+              <Button
+                type={balanceView === "all" ? "primary" : "text"}
+                onClick={() => setBalanceView("all")}
+                className="!rounded-md"
+              >
+                All Balance
+              </Button>
             </div>
           </div>
-        </Col>
-      );
-    })}
-  </Row>
-</div>
 
+          <Row gutter={[16, 16]} className="!flex !justify-center !w-full">
+            {Object.entries(summaryTotals).map(([currency, total]) => {
+              const net = total.credit - total.debit;
+
+              return (
+                <Col xs={24} sm={12} md={8} lg={6} key={currency}>
+                  <div className="h-full rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
+                    <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
+                      <h3 className="text-base font-bold text-slate-800">
+                        {currency}
+                      </h3>
+                      <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">
+                        Balance
+                      </span>
+                    </div>
+
+                    <div className="mb-3 flex items-center justify-between gap-3">
+                      <span className="flex items-center gap-2 text-sm font-medium text-slate-500">
+                        <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                        Credit
+                      </span>
+                      <span className="text-base font-bold tabular-nums text-emerald-700">
+                        {Number(total.credit || 0).toLocaleString("en-US", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
+                      </span>
+                    </div>
+
+                    <div className="mb-4 flex items-center justify-between gap-3">
+                      <span className="flex items-center gap-2 text-sm font-medium text-slate-500">
+                        <span className="h-2 w-2 rounded-full bg-red-500" />
+                        Debit
+                      </span>
+                      <span className="text-base font-bold tabular-nums text-red-700">
+                        {Number(total.debit || 0).toLocaleString("en-US", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-3">
+                      <span className="text-sm font-semibold text-slate-600">
+                        Net Balance
+                      </span>
+                      <span
+                        className={`text-lg font-extrabold tabular-nums ${
+                          net >= 0 ? "text-blue-700" : "text-red-700"
+                        }`}
+                      >
+                        {net.toLocaleString("en-US", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
+                      </span>
+                    </div>
+                  </div>
+                </Col>
+              );
+            })}
+          </Row>
+        </div>
 
         {/* Create / Edit Commission Modal */}
         <Modal
@@ -1798,10 +1791,10 @@ body {
             onFinish={edit ? onUpdat : onFinish}
             autoComplete="off"
             size="middle"
-             initialValues={{
-    credit: 0,
-    debit: 0,
-             }}
+            initialValues={{
+              credit: 0,
+              debit: 0,
+            }}
           >
             <div className="mb-3 flex items-center gap-2">
               <FileTextOutlined className="text-blue-600" />
@@ -1830,14 +1823,14 @@ body {
                       });
                     }}
                     classNames={{
-                        popup: {
-                          root: `
+                      popup: {
+                        root: `
       
                           [&_.ant-select-item-option-active]:!bg-blue-300
                           [&_.ant-select-item-option-selected]:!text-slate-900
                         `,
-                        },
-                      }}
+                      },
+                    }}
                   />
                 </Form.Item>
               </Col>
@@ -1872,14 +1865,14 @@ body {
                       value: item.currency,
                     }))}
                     classNames={{
-                        popup: {
-                          root: `
+                      popup: {
+                        root: `
       
                           [&_.ant-select-item-option-active]:!bg-blue-300
                           [&_.ant-select-item-option-selected]:!text-slate-900
                         `,
-                        },
-                      }}
+                      },
+                    }}
                   />
                 </Form.Item>
               </Col>
@@ -1897,14 +1890,14 @@ body {
                       { value: "withdrawal", label: "Withdrawal" },
                     ]}
                     classNames={{
-                        popup: {
-                          root: `
+                      popup: {
+                        root: `
       
                           [&_.ant-select-item-option-active]:!bg-blue-300
                           [&_.ant-select-item-option-selected]:!text-slate-900
                         `,
-                        },
-                      }}
+                      },
+                    }}
                   />
                 </Form.Item>
               </Col>
@@ -1912,11 +1905,8 @@ body {
 
             <div className="mb-3 mt-2 flex items-center gap-2">
               <DollarCircleOutlined className="text-blue-600" />
-              
+
               <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
-
-
-
                 Commission Amounts
               </span>
             </div>
@@ -2083,10 +2073,14 @@ body {
           }
         >
           <Tabs
-  className="commission-tabs-compact p-3 !m-3 !-mt-4"
-  defaultActiveKey="today"
-  size="middle"
-  items={[
+            className="commission-tabs-compact p-3 !m-3 !-mt-4"
+            activeKey={activeCommissionTab}
+            onChange={(key) => {
+              setActiveCommissionTab(key);
+              setCommissionPage(1);
+            }}
+            size="middle"
+            items={[
               {
                 key: "today",
                 label: (
@@ -2098,16 +2092,12 @@ body {
                   <Table
                     size="small"
                     rowKey="transactionId"
-                    dataSource={filterData(todayCommissions)}
+                    dataSource={filterData(todayCommissions).slice(
+                      (commissionPage - 1) * 10,
+                      commissionPage * 10,
+                    )}
                     columns={columns}
-                    pagination={{
-                      defaultPageSize: 6,
-                      pageSize: 6,
-                      showSizeChanger: true,
-                      pageSizeOptions: ["6", "10", "20", "50"],
-                      showTotal: (total, range) =>
-                        `${range[0]}-${range[1]} of ${total} records`,
-                    }}
+                    pagination={false}
                     scroll={{ x: "max-content" }}
                     className="commission-compact-table m-2 my-4"
                   />
@@ -2122,16 +2112,12 @@ body {
                   <Table
                     size="small"
                     rowKey="transactionId"
-                    dataSource={filterData(comissions)}
+                    dataSource={filterData(comissions).slice(
+                      (commissionPage - 1) * 10,
+                      commissionPage * 10,
+                    )}
                     columns={columns}
-                    pagination={{
-                      defaultPageSize: 8,
-                      pageSize: 8,
-                      showSizeChanger: true,
-                      pageSizeOptions: ["10", "20", "50", "100"],
-                      showTotal: (total, range) =>
-                        `${range[0]}-${range[1]} of ${total} records`,
-                    }}
+                    pagination={false}
                     scroll={{ x: "max-content" }}
                     className="commission-compact-table m-2 my-4"
                   />
@@ -2139,6 +2125,61 @@ body {
               },
             ]}
           />
+          <div className="flex items-center justify-end gap-2 px-4 mb-9 ">
+            {(() => {
+              const currentData =
+                activeCommissionTab === "today"
+                  ? filterData(todayCommissions)
+                  : filterData(comissions);
+
+              const totalPages = Math.max(
+                1,
+                Math.ceil(currentData.length / 10),
+              );
+
+              return (
+                <>
+                  <Button
+                    size="small"
+                    disabled={commissionPage === 1}
+                    onClick={() => setCommissionPage(1)}
+                  >
+                    «
+                  </Button>
+
+                  <Button
+                    size="small"
+                    disabled={commissionPage === 1}
+                    onClick={() => setCommissionPage((p) => Math.max(1, p - 1))}
+                  >
+                    ‹
+                  </Button>
+
+                  <span className="flex h-8 min-w-9 items-center justify-center rounded-lg border border-blue-500 bg-gradient-to-b from-blue-500 to-blue-700 px-2 text-sm font-bold text-white">
+                    {commissionPage}
+                  </span>
+
+                  <Button
+                    size="small"
+                    disabled={commissionPage >= totalPages}
+                    onClick={() =>
+                      setCommissionPage((p) => Math.min(totalPages, p + 1))
+                    }
+                  >
+                    ›
+                  </Button>
+
+                  <Button
+                    size="small"
+                    disabled={commissionPage >= totalPages}
+                    onClick={() => setCommissionPage(totalPages)}
+                  >
+                    »
+                  </Button>
+                </>
+              );
+            })()}
+          </div>
         </Card>
       </div>
 
@@ -2178,14 +2219,14 @@ body {
                 value: cur.currency,
               }))}
               classNames={{
-                        popup: {
-                          root: `
+                popup: {
+                  root: `
       
                           [&_.ant-select-item-option-active]:!bg-blue-300
                           [&_.ant-select-item-option-selected]:!text-slate-900
                         `,
-                        },
-                      }}
+                },
+              }}
             />
           </Form.Item>
           <Form.Item name="accountNo" label="Account Number">
@@ -2196,14 +2237,14 @@ body {
               options={accountOptions}
               className="!rounded-lg"
               classNames={{
-                        popup: {
-                          root: `
+                popup: {
+                  root: `
       
                           [&_.ant-select-item-option-active]:!bg-blue-300
                           [&_.ant-select-item-option-selected]:!text-slate-900
                         `,
-                        },
-                      }}
+                },
+              }}
             />
           </Form.Item>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

@@ -61,6 +61,7 @@ const Accounts = () => {
   const [formVisible, setFormVisible] = useState(false);
   const [searchText, setSearchText] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
+  const [accountsPage, setAccountsPage] = useState(1);
   const httpReq = http();
   const dispatch = useDispatch();
 
@@ -81,6 +82,10 @@ const Accounts = () => {
     dispatch(fetchUsers());
     dispatch(fetchBranch());
   }, []);
+
+  useEffect(() => {
+  setAccountsPage(1);
+}, [appliedSearch]);
 
   const { data, terror } = SWR("/api/user/read", fetcher);
 
@@ -1854,26 +1859,34 @@ const printallAccounts = () => {
                 </Form.Item>
 
                 {/* Profile */}
-                <Form.Item
-                  name="profile"
-                  label={
-                    <span className="text-xs font-medium text-slate-600">
-                      Profile Photo
-                    </span>
-                  }
-                  valuePropName="fileList"
-                  getValueFromEvent={(e) => e?.fileList}
-                  className="!mb-2"
-                >
-                  <Upload beforeUpload={() => false} maxCount={1}>
-                    <Button
-                      icon={<UploadOutlined />}
-                      className="!h-9 !rounded-md !border-slate-200 !text-xs !text-slate-600 hover:!border-blue-400 hover:!text-blue-600"
-                    >
-                      Select Photo
-                    </Button>
-                  </Upload>
-                </Form.Item>
+               <Form.Item
+  name="profile"
+  label="Profile Photo"
+  valuePropName="fileList"
+  getValueFromEvent={(e) => e?.fileList}
+  extra="Max. 500 KB Allowed"
+  className="!mb-2"
+>
+  <Upload
+    beforeUpload={(file) => {
+      if (file.size > 500 * 1024) {
+        toast.error("Upload not allowed. Maximum file size is 500 KB.");
+        return Upload.LIST_IGNORE;
+      }
+
+      return false;
+    }}
+    maxCount={1}
+    accept="image/*"
+  >
+    <Button
+      icon={<UploadOutlined />}
+      className="!h-9 !rounded-md !border-slate-200 !text-xs !text-slate-600 hover:!border-blue-400 hover:!text-blue-600"
+    >
+      Select Photo
+    </Button>
+  </Upload>
+</Form.Item>
               </div>
 
               {/* Divider */}
@@ -1987,24 +2000,77 @@ const printallAccounts = () => {
 
           {/* Table handles its own horizontal and vertical scrolling */}
         <Table
-  rowKey="_id"
-  columns={columns}
-  dataSource={searchedUsers}
-  bordered={false}
-  scroll={{ x: "max-content", y: 560 }}
-  sticky
-  size="small"
-  pagination={{
-    defaultPageSize: 10,
-    pageSize: 10,
-    showSizeChanger: true,
-    pageSizeOptions: ["10", "20", "50", "100"],
-    showTotal: (total, range) =>
-      `${range[0]}-${range[1]} of ${total} accounts`,
-    showQuickJumper: true,
-  }}
-  className="accounts-table compact-accounts-table !text-xs m-2"
-/>
+            rowKey="_id"
+            columns={columns}
+            dataSource={searchedUsers.slice(
+            (accountsPage - 1) * 10,
+            accountsPage * 10
+          )}
+            bordered={false}
+            scroll={{ x: "max-content", y: 560 }}
+            sticky
+            size="small"
+           pagination={false}
+            className="accounts-table compact-accounts-table !text-xs m-2"
+          />
+
+{/* Custom Accounts Pagination */}
+<div className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/80 px-4 py-3">
+  {(() => {
+    const totalPages = Math.max(
+      1,
+      Math.ceil(searchedUsers.length / 10)
+    );
+
+    return (
+      <>
+        <Button
+          size="small"
+          disabled={accountsPage === 1}
+          onClick={() => setAccountsPage(1)}
+          className="!h-8 !w-8 !rounded-lg !border-slate-200 !font-bold"
+        >
+          «
+        </Button>
+
+        <Button
+          size="small"
+          disabled={accountsPage === 1}
+          onClick={() =>
+            setAccountsPage((p) => Math.max(1, p - 1))
+          }
+          className="!h-8 !w-8 !rounded-lg !border-slate-200 !font-bold"
+        >
+          ‹
+        </Button>
+
+        <span className="flex h-8 min-w-9 items-center justify-center rounded-lg border border-blue-500 bg-gradient-to-b from-blue-500 to-blue-700 px-2 text-sm font-bold text-white shadow-md">
+          {accountsPage}
+        </span>
+
+        <Button
+          size="small"
+          disabled={accountsPage >= totalPages}
+          onClick={() =>
+            setAccountsPage((p) => Math.min(totalPages, p + 1))
+          }
+          className="!h-8 !w-8 !rounded-lg !border-slate-200 !font-bold"
+        >
+          ›
+        </Button>
+
+        <Button
+          size="small"
+          disabled={accountsPage >= totalPages}
+          onClick={() => setAccountsPage(totalPages)}
+          className="!h-8 !w-8 !rounded-lg !border-slate-200 !font-bold"
+        >
+          »
+        </Button>
+      </>
+    );
+  })()}
+</div>
 
 
 

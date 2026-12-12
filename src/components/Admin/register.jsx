@@ -11,6 +11,7 @@ import {
   Col,
   Popconfirm,
   Avatar,
+  Switch,
 } from "antd";
 import {
   DeleteOutlined,
@@ -85,9 +86,11 @@ const countries = [
 ];
 const Register = () => {
   const [form] = Form.useForm();
-  const [capturedImage, setCapturedImage] = useState(null);
-  const [signatureImage, setSignatureImage] = useState(null);
+  const selectedRole = Form.useWatch("role", form);
+
   const [edit, setEdit] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+const pageSize = 10;
 
   const httpReq = http();
   const dispatch = useDispatch();
@@ -95,23 +98,21 @@ const Register = () => {
     (state) => state.branches,
   );
 
-
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
 
-const isBranchRestrictedUser = ["admin", "power"].includes(userInfo?.role);
-const loginBranch = userInfo?.branch;
+  const isBranchRestrictedUser = ["admin", "power"].includes(userInfo?.role);
+  const loginBranch = userInfo?.branch;
 
-const availableBranches =
-  isBranchRestrictedUser && loginBranch
-    ? branches?.filter((b) => b.branch === loginBranch)
-    : branches;
+  const availableBranches =
+    isBranchRestrictedUser && loginBranch
+      ? branches?.filter((b) => b.branch === loginBranch)
+      : branches;
 
-
-    useEffect(() => {
-  if (isBranchRestrictedUser && loginBranch) {
-    form.setFieldValue("branch", loginBranch);
-  }
-}, [isBranchRestrictedUser, loginBranch, form]);
+  useEffect(() => {
+    if (isBranchRestrictedUser && loginBranch) {
+      form.setFieldValue("branch", loginBranch);
+    }
+  }, [isBranchRestrictedUser, loginBranch, form]);
   useEffect(() => {
     dispatch(fetchBranch());
   }, []);
@@ -120,6 +121,20 @@ const availableBranches =
 
   const userData = data ? data.data : [];
   const filteredUsers = userData.filter((item) => item.role != "customer");
+
+  const totalPages = Math.max(
+  1,
+  Math.ceil(filteredUsers.length / pageSize),
+);
+
+const paginatedUsers = filteredUsers.slice(
+  (currentPage - 1) * pageSize,
+  currentPage * pageSize,
+);
+
+useEffect(() => {
+  setCurrentPage(1);
+}, [filteredUsers.length]);
 
   // create user
   const onFinish = async (values) => {
@@ -132,8 +147,8 @@ const availableBranches =
       Object.keys(values).forEach((key) => {
         if (key === "profile") return;
 
-        if (key === "isEmployee") {
-          formData.append("isEmployee", values.isEmployee ? "true" : "false");
+        if (key === "isEmployee" || key === "isActive") {
+          formData.append(key, String(values[key] ?? key === "isActive"));
           return;
         }
 
@@ -149,20 +164,21 @@ const availableBranches =
         let finalFile = file;
 
         // Compress profile image if it is larger than 200 KB
-        if (file.size > 200 * 1024) {
+        if (file.size > 300 * 1024) {
           finalFile = await imageCompression(file, {
-            maxSizeMB: 0.2,
+            maxSizeMB: 0.3,
             maxWidthOrHeight: 800,
             useWebWorker: true,
           });
         }
 
-        // Make sure the compressed image is not larger than 200 KB
-        if (finalFile.size > 200 * 1024) {
-          toast.error("Profile image must not exceed 200 KB");
+        // Make sure the compressed image is not larger than 300 KB
+        if (finalFile.size > 300 * 1024) {
+          toast.error("Profile image must not exceed 300 KB");
           return;
         }
-        // add file
+
+        // Add file
         formData.append("profile", finalFile);
       }
 
@@ -173,8 +189,7 @@ const availableBranches =
       mutate("/api/user/read");
       toast.success("User created successfully!");
       form.resetFields();
-      setCapturedImage(null);
-      setSignatureImage(null);
+    
     } catch (error) {
       console.log("REGISTER ERROR:", error.response?.data);
 
@@ -201,6 +216,7 @@ const availableBranches =
       accountNo: record.accountNo,
       password: "123456",
       isPass: record.isPass,
+      isActive: record.isActive ?? true,
       // Attendance
       isEmployee: record.isEmployee ?? false,
     });
@@ -210,46 +226,48 @@ const availableBranches =
     try {
       const formData = new FormData();
 
-     Object.keys(values).forEach((key) => {
-  if (
-    key === "password" ||
-    key === "employeeId" ||
-    key === "isEmployee" ||
-    key === "profile"
-  ) {
-    return;
-  }
+      Object.keys(values).forEach((key) => {
+        if (
+          key === "password" ||
+          key === "employeeId" ||
+          key === "isEmployee" ||
+          key === "isActive" ||
+          key === "profile"
+        ) {
+          return;
+        }
 
-  if (values[key] !== undefined && values[key] !== null) {
-    formData.append(key, values[key]);
-  }
-});
+        if (values[key] !== undefined && values[key] !== null) {
+          formData.append(key, values[key]);
+        }
+      });
 
+      formData.append("isEmployee", String(values.isEmployee ?? false));
+      formData.append("isActive", String(values.isActive ?? true));
       // handle profile with compression
 
       if (values.profile && values.profile.length > 0) {
         const file = values.profile[0].originFileObj;
         let finalFile = file;
 
-        // Compress profile image if it is larger than 200 KB
-        if (file.size > 200 * 1024) {
+        if (file.size > 300 * 1024) {
           finalFile = await imageCompression(file, {
-            maxSizeMB: 0.2,
+            maxSizeMB: 0.3,
             maxWidthOrHeight: 800,
             useWebWorker: true,
           });
         }
 
-        // Make sure the compressed image is not larger than 200 KB
-        if (finalFile.size > 200 * 1024) {
-          toast.error("Profile image must not exceed 200 KB");
+        if (finalFile.size > 300 * 1024) {
+          toast.error("Profile image must not exceed 300 KB");
           return;
         }
+
         formData.append("profile", finalFile);
       }
       for (const [key, value] of formData.entries()) {
-  console.log("UPDATE FIELD:", key, value);
-}
+        console.log("UPDATE FIELD:", key, value);
+      }
       await httpReq.put(`/api/user/update/${values._id}`, formData);
       form.resetFields();
       mutate("/api/user/read");
@@ -272,71 +290,75 @@ const availableBranches =
     }
   };
 
-// PRINT USER RECORD
+  // PRINT USER RECORD
 
-const handlePrint = (record) => {
-  const printWindow = window.open("", "_blank", "width=1000,height=800");
+  const handlePrint = (record) => {
+    const printWindow = window.open("", "_blank", "width=1000,height=800");
 
-  if (!printWindow) {
-    toast.error("Please allow pop-ups to print this record.");
-    return;
-  }
+    if (!printWindow) {
+      toast.error("Please allow pop-ups to print this record.");
+      return;
+    }
 
-  // Get company branding
-  let branding = {};
+    // Get company branding
+    let branding = {};
 
-  try {
-    branding = JSON.parse(localStorage.getItem("branding") || "{}");
-  } catch (error) {
-    console.error("Branding could not be loaded:", error);
-  }
+    try {
+      branding = JSON.parse(localStorage.getItem("branding") || "{}");
+    } catch (error) {
+      console.error("Branding could not be loaded:", error);
+    }
 
-  const brandData = Array.isArray(branding?.data)
-    ? branding.data[0] || {}
-    : branding || {};
+    const brandData = Array.isArray(branding?.data)
+      ? branding.data[0] || {}
+      : branding || {};
 
-  const companyName = brandData.companyName || "Money Services";
-  const companyAddress = brandData.address || "";
-  const companyMobile = brandData.mobile || "";
-  const companyEmail = brandData.email || "";
+    const companyName = brandData.companyName || "Money Services";
+    const companyAddress = brandData.address || "";
+    const companyMobile = brandData.mobile || "";
+    const companyEmail = brandData.email || "";
 
-  // Resolve company logo
-  const logoFile = brandData.logoUrl || brandData.logo || "";
-  const endpoint = import.meta.env.VITE_ENDPOINT || API_URL || "";
+    // Resolve company logo
+    const logoFile = brandData.logoUrl || brandData.logo || "";
+    const endpoint = import.meta.env.VITE_ENDPOINT || API_URL || "";
 
-  const logoUrl = logoFile
-    ? logoFile.startsWith("http")
-      ? logoFile
-      : `${endpoint.replace(/\/$/, "")}/${logoFile.replace(/^\//, "")}`
-    : "";
+    const logoUrl = logoFile
+      ? logoFile.startsWith("http")
+        ? logoFile
+        : `${endpoint.replace(/\/$/, "")}/${logoFile.replace(/^\//, "")}`
+      : "";
 
-  const escapeHTML = (value) =>
-    String(value ?? "—").replace(/[&<>"']/g, (char) => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;",
-    })[char]);
+    const escapeHTML = (value) =>
+      String(value ?? "—").replace(
+        /[&<>"']/g,
+        (char) =>
+          ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;",
+          })[char],
+      );
 
-  const employeeName = escapeHTML(record.fullname);
+    const employeeName = escapeHTML(record.fullname);
 
-  const details = [
-    ["Full Name", record.fullname],
-    ["Employee ID", record.employeeId],
-    ["Account Number", record.accountNo],
-    ["Email Address", record.email],
-    ["Mobile Number", record.mobile],
-    ["Country", record.country],
-    ["Residential Address", record.address],
-    ["Assigned Branch", record.branch],
-    ["Position / Role", record.role],
-    ["Employment Status", record.isEmployee ? "Employee" : "Non-Employee"],
-  ];
+    const details = [
+      ["Full Name", record.fullname],
+      ["Employee ID", record.employeeId],
+      ["Account Number", record.accountNo],
+      ["Email Address", record.email],
+      ["Mobile Number", record.mobile],
+      ["Country", record.country],
+      ["Residential Address", record.address],
+      ["Assigned Branch", record.branch],
+      ["Position / Role", record.role],
+      ["Employment Status", record.isEmployee ? "Employee" : "Non-Employee"],
+    ];
 
-  const profileUrl = record.profileUrl || "";
+    const profileUrl = record.profileUrl || "";
 
-  printWindow.document.write(`
+    printWindow.document.write(`
     <!DOCTYPE html>
     <html>
     <head>
@@ -561,23 +583,33 @@ const handlePrint = (record) => {
         <div class="section-title">Personal & Contact Information</div>
 
         <div class="details-grid">
-          ${details.slice(0, 7).map(([label, value]) => `
+          ${details
+            .slice(0, 7)
+            .map(
+              ([label, value]) => `
             <div class="detail">
               <span class="detail-label">${escapeHTML(label)}</span>
               <div class="detail-value">${escapeHTML(value)}</div>
             </div>
-          `).join("")}
+          `,
+            )
+            .join("")}
         </div>
 
         <div class="section-title">Employment Information</div>
 
         <div class="details-grid">
-          ${details.slice(7).map(([label, value]) => `
+          ${details
+            .slice(7)
+            .map(
+              ([label, value]) => `
             <div class="detail">
               <span class="detail-label">${escapeHTML(label)}</span>
               <div class="detail-value">${escapeHTML(value)}</div>
             </div>
-          `).join("")}
+          `,
+            )
+            .join("")}
         </div>
 
         <div class="footer">
@@ -609,8 +641,8 @@ const handlePrint = (record) => {
     </html>
   `);
 
-  printWindow.document.close();
-};
+    printWindow.document.close();
+  };
 
   // data sourse
   const columns = [
@@ -687,10 +719,10 @@ const handlePrint = (record) => {
       fixed: "right",
       width: 60,
       render: (_, record) => (
-       <PrinterOutlined
-  onClick={() => handlePrint(record)}
-  className="!text-zinc-500 !text-xl !cursor-pointer !p-2 rounded"
-/>
+        <PrinterOutlined
+          onClick={() => handlePrint(record)}
+          className="!text-zinc-500 !text-xl !cursor-pointer !p-2 rounded"
+        />
       ),
     },
     {
@@ -723,7 +755,7 @@ const handlePrint = (record) => {
   ];
 
   return (
-    <div className="w-full bg-white p-2 md:p-4">
+    <div className="w-full bg-white p-2 md:p-4 ">
       {/* PAGE HEADER */}
       <div className="mb-4 flex items-center gap-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-lg text-blue-700">
@@ -825,27 +857,27 @@ const handlePrint = (record) => {
                 rules={[{ required: true, message: "Please select a country" }]}
               >
                 <Select
-                  showSearch
                   allowClear
                   placeholder="Select Country"
-                  optionFilterProp="label"
+                  showSearch={{
+                    optionFilterProp: "label",
+                    filterOption: (input, option) =>
+                      (option?.label ?? "")
+                        .toLowerCase()
+                        .includes(input.toLowerCase()),
+                  }}
                   options={countries.map((country) => ({
                     value: country,
                     label: country,
                   }))}
-                  filterOption={(input, option) =>
-                    (option?.label ?? "")
-                      .toLowerCase()
-                      .includes(input.toLowerCase())
-                  }
                   classNames={{
                     popup: {
                       root: `
-      [&_.ant-select-item-option-active:not(.ant-select-item-option-disabled)]:!bg-blue-900
-      [&_.ant-select-item-option-active:not(.ant-select-item-option-disabled)]:!text-white
-      [&_.ant-select-item-option-selected:not(.ant-select-item-option-disabled)]:!bg-blue-950
-      [&_.ant-select-item-option-selected:not(.ant-select-item-option-disabled)]:!text-white
-    `,
+                        [&_.ant-select-item-option-active:not(.ant-select-item-option-disabled)]:!bg-blue-900
+                        [&_.ant-select-item-option-active:not(.ant-select-item-option-disabled)]:!text-white
+                        [&_.ant-select-item-option-selected:not(.ant-select-item-option-disabled)]:!bg-blue-950
+                        [&_.ant-select-item-option-selected:not(.ant-select-item-option-disabled)]:!text-white
+                      `,
                     },
                   }}
                 />
@@ -884,7 +916,6 @@ const handlePrint = (record) => {
                     { value: "admin", label: "Admin" },
                     { value: "power", label: "Power" },
                     { value: "customer", label: "Customer" },
-                    
                   ]}
                   classNames={{
                     popup: {
@@ -900,15 +931,36 @@ const handlePrint = (record) => {
               </Form.Item>
             </Col>
             {/* EMPLOYEE */}
-            <Col xs={24} sm={12} md={8} lg={6}>
-              <Form.Item
-                name="isEmployee"
-                label="Employee"
-                valuePropName="checked"
-                initialValue={false}
-              >
-                <Checkbox>This user is an employee</Checkbox>
-              </Form.Item>
+            <Col xs={24} sm={12} md={8} lg={6} className="!flex">
+              {/* EMPLOYEE STATUS */}
+              <Col xs={24} sm={12} md={8} lg={6}>
+                <Form.Item
+                  name="isEmployee"
+                  label="Emp-Status"
+                  valuePropName="checked"
+                >
+                  <Switch
+                    checkedChildren="Employee"
+                    unCheckedChildren="Non-Employee"
+                  />
+                </Form.Item>
+              </Col>
+
+              {/* ACCOUNT STATUS */}
+              {selectedRole !== "customer" && (
+                <Col xs={24} sm={12} md={8} lg={6}>
+                  <Form.Item
+                    name="isActive"
+                    label="Acc-Status"
+                    valuePropName="checked"
+                  >
+                    <Switch
+                      checkedChildren="Active"
+                      unCheckedChildren="Inactive"
+                    />
+                  </Form.Item>
+                </Col>
+              )}
             </Col>
             {/* BRANCH */}
             <Col xs={24} sm={12} md={8} lg={6}>
@@ -917,29 +969,29 @@ const handlePrint = (record) => {
                 label="Branch"
                 rules={[{ required: true, message: "Enter Branch" }]}
               >
-               <Select
-  placeholder="Select a branch"
-  showSearch={{
-    filterOption: (input, option) =>
-      (option?.label ?? "")
-        .toLowerCase()
-        .includes(input.toLowerCase()),
-  }}
-  options={availableBranches?.map((b) => ({
-    value: b.branch,
-    label: b.branch,
-  }))}
-  classNames={{
-    popup: {
-      root: `
-        [&_.ant-select-item-option-active:not(.ant-select-item-option-disabled)]:!bg-blue-900
-        [&_.ant-select-item-option-active:not(.ant-select-item-option-disabled)]:!text-white
-        [&_.ant-select-item-option-selected:not(.ant-select-item-option-disabled)]:!bg-blue-950
-        [&_.ant-select-item-option-selected:not(.ant-select-item-option-disabled)]:!text-white
-      `,
-    },
-  }}
-/>
+                <Select
+                  placeholder="Select a branch"
+                  showSearch={{
+                    filterOption: (input, option) =>
+                      (option?.label ?? "")
+                        .toLowerCase()
+                        .includes(input.toLowerCase()),
+                  }}
+                  options={availableBranches?.map((b) => ({
+                    value: b.branch,
+                    label: b.branch,
+                  }))}
+                  classNames={{
+                    popup: {
+                      root: `
+                    [&_.ant-select-item-option-active:not(.ant-select-item-option-disabled)]:!bg-blue-900
+                    [&_.ant-select-item-option-active:not(.ant-select-item-option-disabled)]:!text-white
+                    [&_.ant-select-item-option-selected:not(.ant-select-item-option-disabled)]:!bg-blue-950
+                    [&_.ant-select-item-option-selected:not(.ant-select-item-option-disabled)]:!text-white
+                  `,
+                    },
+                  }}
+                />
               </Form.Item>
             </Col>
 
@@ -951,7 +1003,19 @@ const handlePrint = (record) => {
                 valuePropName="fileList"
                 getValueFromEvent={(e) => e?.fileList}
               >
-                <Upload beforeUpload={() => false} maxCount={1}>
+                <Upload
+                  accept="image/*"
+                  maxCount={1}
+                  beforeUpload={(file) => {
+                    if (file.size > 300 * 1024) {
+                      toast.error(
+                        "Image exceeds 300 KB. It will be compressed before saving.",
+                      );
+                    }
+
+                    return false;
+                  }}
+                >
                   <Button icon={<UploadOutlined />} className="!rounded-lg">
                     Select File
                   </Button>
@@ -998,15 +1062,13 @@ const handlePrint = (record) => {
         <Table
           rowKey="_id"
           columns={columns}
-          dataSource={filteredUsers || []}
+          dataSource={paginatedUsers}
           bordered
           scroll={{ x: "max-content" }}
           sticky
           size="small"
-          pagination={{
-            pageSize: 10,
-          }}
-          className="!compact-table !mb-5"
+         pagination={false}
+                  className="!compact-table !mb-5"
           style={{
             width: "100%",
             tableLayout: "auto",
@@ -1015,6 +1077,42 @@ const handlePrint = (record) => {
             padding: 0,
           }}
         />
+
+        {/* Custom Pagination */}
+        <div className="flex items-center justify-end gap-2 border-t border-slate-100 p-4 mb-9">
+          <Button
+            disabled={currentPage === 1}
+            onClick={() => setCurrentPage(1)}
+          >
+            «
+          </Button>
+
+          <Button
+            disabled={currentPage === 1}
+            onClick={() => setCurrentPage((prev) => prev - 1)}
+          >
+            ‹
+          </Button>
+
+          <span className="px-3 text-sm font-semibold">
+            {currentPage}
+          </span>
+
+          <Button
+            disabled={currentPage >= totalPages}
+            onClick={() => setCurrentPage((prev) => prev + 1)}
+          >
+            ›
+          </Button>
+
+          <Button
+            disabled={currentPage >= totalPages}
+            onClick={() => setCurrentPage(totalPages)}
+          >
+            »
+          </Button>
+        </div>
+      
       </div>
     </div>
   );

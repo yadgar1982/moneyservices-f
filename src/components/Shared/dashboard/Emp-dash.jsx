@@ -67,6 +67,8 @@ const Dashboard = () => {
   const dispatch = useDispatch();
   const [activeTab, setActiveTab] = useState("transaction");
   const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+const pageSize = 8;
   const [fromDate, setFromDate] = useState(null);
   const [toDate, setToDate] = useState(null);
   const [currency, setCurrency] = useState("");
@@ -265,8 +267,18 @@ const Dashboard = () => {
       return false;
     }
 
-    return true;
+      return true;
   });
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredTransactions.length / pageSize),
+  );
+
+  const paginatedTransactions = filteredTransactions.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  );
 
   const columns = [
     {
@@ -4718,7 +4730,10 @@ const Dashboard = () => {
                       placeholder="Search customer, account or transaction..."
                       prefix={<SearchOutlined className="!text-slate-400" />}
                       value={search}
-                      onChange={(e) => setSearch(e.target.value)}
+                     onChange={(e) => {
+  setSearch(e.target.value);
+  setCurrentPage(1);
+}}
                       className="!h-12 !w-full !rounded-xl !border-slate-200 hover:!border-blue-400 focus:!border-blue-500"
                     />
                   </div>
@@ -4727,7 +4742,10 @@ const Dashboard = () => {
                   <div className="!min-w-0">
                     <DatePicker
                       placeholder="From Date"
-                      onChange={setFromDate}
+                      onChange={(value) => {
+  setFromDate(value);
+  setCurrentPage(1);
+}}
                       className="!h-12 !w-full !rounded-xl !border-slate-200 hover:!border-blue-400"
                     />
                   </div>
@@ -4736,7 +4754,10 @@ const Dashboard = () => {
                   <div className="!min-w-0">
                     <DatePicker
                       placeholder="To Date"
-                      onChange={setToDate}
+                      onChange={(value) => {
+  setToDate(value);
+  setCurrentPage(1);
+}}
                       className="!h-12 !w-full !rounded-xl !border-slate-200 hover:!border-blue-400"
                     />
                   </div>
@@ -4747,7 +4768,10 @@ const Dashboard = () => {
                       placeholder="Select Currency"
                       allowClear
                       value={currency}
-                      onChange={setCurrency}
+                      onChange={(value) => {
+  setCurrency(value);
+  setCurrentPage(1);
+}}
                       className="!h-12 !w-full"
                       options={(currencies || []).map((item) => ({
                         label: item.currency,
@@ -4795,8 +4819,11 @@ const Dashboard = () => {
                 <div className="!overflow-x-auto">
                   <Tabs
                     className="!mb-0"
-                    activeKey={activeTab}
-                    onChange={setActiveTab}
+                   activeKey={activeTab}
+onChange={(key) => {
+  setActiveTab(key);
+  setCurrentPage(1);
+}}
                     items={[
                       {
                         key: "transaction",
@@ -4865,10 +4892,10 @@ const Dashboard = () => {
                 </div>
 
                 {/* Existing table */}
-                <div className="!w-full !overflow-x-auto">
+                <div className="!w-full !overflow-x-hideden">
                   <Table
                     columns={columns}
-                    dataSource={filteredTransactions}
+                    dataSource={paginatedTransactions}
                     rowKey="_id"
                     locale={{
                       emptyText: (
@@ -4892,15 +4919,46 @@ const Dashboard = () => {
                         />
                       ),
                     }}
-                    pagination={{
-                      pageSize: 8,
-                      showSizeChanger: false,
-                      responsive: true,
-                    }}
+                    pagination={false}
                     scroll={{ x: 1200 }}
                     className="custom-light-table"
                   />
                 </div>
+                                {filteredTransactions.length > 0 && (
+                  <div className="!flex !flex-wrap !items-center !justify-end !gap-2 !border-t !border-slate-100 !px-4 !py-4">
+                    <Button
+                      disabled={currentPage === 1}
+                      onClick={() => setCurrentPage(1)}
+                    >
+                      First
+                    </Button>
+
+                    <Button
+                      disabled={currentPage === 1}
+                      onClick={() => setCurrentPage((p) => p - 1)}
+                    >
+                      Previous
+                    </Button>
+
+                    <span className="!px-3 !font-semibold !text-slate-700">
+                      {currentPage}
+                    </span>
+
+                    <Button
+                      disabled={currentPage >= totalPages}
+                      onClick={() => setCurrentPage((p) => p + 1)}
+                    >
+                      Next
+                    </Button>
+
+                    <Button
+                      disabled={currentPage >= totalPages}
+                      onClick={() => setCurrentPage(totalPages)}
+                    >
+                      Last
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
           </div>

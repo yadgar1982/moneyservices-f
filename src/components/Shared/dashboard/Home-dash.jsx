@@ -66,6 +66,7 @@ const { Content } = Layout;
 const Dashboard = () => {
   const dispatch = useDispatch();
   const [activeTab, setActiveTab] = useState("transaction");
+  const [dashboardPage, setDashboardPage] = useState(1);
   const [search, setSearch] = useState("");
   const [fromDate, setFromDate] = useState(null);
   const [toDate, setToDate] = useState(null);
@@ -4868,7 +4869,10 @@ const Dashboard = () => {
                 <div className="!w-full !overflow-x-auto">
                   <Table
                     columns={columns}
-                    dataSource={filteredTransactions}
+                    dataSource={filteredTransactions.slice(
+                (dashboardPage - 1) * 8,
+                dashboardPage * 8
+              )}
                     rowKey="_id"
                     locale={{
                       emptyText: (
@@ -4892,14 +4896,70 @@ const Dashboard = () => {
                         />
                       ),
                     }}
-                    pagination={{
-                      pageSize: 8,
-                      showSizeChanger: false,
-                      responsive: true,
-                    }}
+                  pagination={false}
                     scroll={{ x: 1200 }}
                     className="custom-light-table"
                   />
+
+
+{/* Custom Dashboard Pagination */}
+<div className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/80 px-4 py-3">
+  {(() => {
+    const totalPages = Math.max(
+      1,
+      Math.ceil(filteredTransactions.length / 8)
+    );
+
+    return (
+      <>
+        <Button
+          size="small"
+          disabled={dashboardPage === 1}
+          onClick={() => setDashboardPage(1)}
+          className="!h-8 !w-8 !rounded-lg !border-slate-200 !font-bold !shadow-sm"
+        >
+          «
+        </Button>
+
+        <Button
+          size="small"
+          disabled={dashboardPage === 1}
+          onClick={() =>
+            setDashboardPage((p) => Math.max(1, p - 1))
+          }
+          className="!h-8 !w-8 !rounded-lg !border-slate-200 !font-bold !shadow-sm"
+        >
+          ‹
+        </Button>
+
+        <span className="flex h-8 min-w-9 items-center justify-center rounded-lg border border-blue-500 bg-gradient-to-b from-blue-500 to-blue-700 px-2 text-sm font-bold text-white shadow-md">
+          {dashboardPage}
+        </span>
+
+        <Button
+          size="small"
+          disabled={dashboardPage >= totalPages}
+          onClick={() =>
+            setDashboardPage((p) => Math.min(totalPages, p + 1))
+          }
+          className="!h-8 !w-8 !rounded-lg !border-slate-200 !font-bold !shadow-sm"
+        >
+          ›
+        </Button>
+
+        <Button
+          size="small"
+          disabled={dashboardPage >= totalPages}
+          onClick={() => setDashboardPage(totalPages)}
+          className="!h-8 !w-8 !rounded-lg !border-slate-200 !font-bold !shadow-sm"
+        >
+          »
+        </Button>
+      </>
+    );
+  })()}
+</div>
+
                 </div>
               </div>
             </div>

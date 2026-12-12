@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 
 import {
   Form,
@@ -24,22 +24,16 @@ import { toast } from "react-toastify";
 const API_URL = import.meta.env.VITE_API_URL;
 
 import { http, fetcher } from "../Modules/http";
-import { fetchTransaction } from "../../redux/slices/transactionSlice";
-import { useDispatch, useSelector } from "react-redux";
+
 import SWR, { mutate } from "swr";
 
-const shutterSound = new Audio("./camera.mp3");
-shutterSound.volume = 0.2;
-
-const { Option } = Select;
 const Branding = () => {
   const httpReq = http();
-  const dispatch = useDispatch();
 
   const [form] = Form.useForm();
   const [edit, setEdit] = useState(false);
 
-  const { data, derror } = SWR("/api/branding/read", fetcher);
+ const { data, isLoading } = SWR("/api/branding/read", fetcher);
   const brandingData = data ? data.data : [];
   console.log("branding data", brandingData);
 
@@ -58,17 +52,17 @@ const Branding = () => {
       });
 
       // add file
-    const selectedLogo = values.logo?.[0]?.originFileObj;
+      const selectedLogo = values.logo?.[0]?.originFileObj;
 
-if (selectedLogo) {
-  formData.append("logo", selectedLogo);
-}
+      if (selectedLogo) {
+        formData.append("logo", selectedLogo);
+      }
 
       for (let pair of formData.entries()) {
         console.log("my form Data", pair[0], pair[1]);
       }
 
-      const res = await httpReq.post("/api/branding/create", formData);
+      await httpReq.post("/api/branding/create", formData);
       mutate("/api/branding/read");
       toast.success("Branding created successfully!");
       form.resetFields();
@@ -119,7 +113,6 @@ if (selectedLogo) {
 
   const onUpdate = async (values) => {
     const id = values._id;
-    console.log("update values", values);
 
     try {
       delete values._id;
@@ -132,29 +125,29 @@ if (selectedLogo) {
       });
 
       //add files id changed
-     const selectedLogo = values.logo?.[0]?.originFileObj;
+      const selectedLogo = values.logo?.[0]?.originFileObj;
 
-if (selectedLogo) {
-  formData.append("logo", selectedLogo);
-}
+      if (selectedLogo) {
+        formData.append("logo", selectedLogo);
+      }
 
       for (let pair of formData.entries()) {
         console.log(pair[0], pair[1]);
       }
-      const res = await http().put(`/api/branding/update/${id}`, formData);
+      await httpReq.put(`/api/branding/update/${id}`, formData);
       mutate("/api/branding/read");
       toast.success("Branding updated successfully!");
       form.resetFields();
       setEdit(false);
-   } catch (err) {
-  console.error(err);
+    } catch (err) {
+      console.error(err);
 
-  toast.error(
-    err.response?.data?.message ||
-    err.response?.data?.msg ||
-    "Failed to update branding!"
-  );
-}
+      toast.error(
+        err.response?.data?.message ||
+          err.response?.data?.msg ||
+          "Failed to update branding!",
+      );
+    }
   };
 
   //Delete User
@@ -162,11 +155,14 @@ if (selectedLogo) {
   const onDelete = async (id) => {
     try {
       console.log("id", id);
-      const res = await httpReq.delete(`/api/branding/delete/${id}`);
+      await httpReq.delete(`/api/branding/delete/${id}`);
       mutate("/api/branding/read");
+      form.resetFields();
+      setEdit(false);
       toast.success("Branding deleted successfully!");
     } catch (err) {
-      console.error(err);
+      console.error("Branding delete error:", err);
+      toast.error(err.response?.data?.msg || "Failed to delete branding!");
     }
   };
 
@@ -244,7 +240,7 @@ if (selectedLogo) {
       width: 60,
       render: (_, record) => (
         <Popconfirm
-          title="Are you sure to delete this transaction record?"
+          title="Are you sure you want to delete this branding record?"
           onConfirm={() => onDelete(record._id)}
         >
           <DeleteOutlined className="!text-red-500 !text-xl !cursor-pointer  !p-2 rounded" />
@@ -265,151 +261,164 @@ if (selectedLogo) {
       <Divider size="small" className="!border-zinc-300" />
       <Divider size="small" className="!border-zinc-300" />
 
-      <Card cclassName="!rounded-xl !shadow-sm !border-slate-200">
-        <Form
-          form={form}
-          layout="vertical"
-          onFinish={edit ? onUpdate : onFinish}
-          size="small"
-        >
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 bg-slate-50 p-5 rounded-xl">
-            {/* Hidden ID */}
-            <Form.Item name="_id" hidden>
-              <Input />
-            </Form.Item>
+      {!isLoading && (brandingData.length === 0 || edit) && (
+        <Card className="!rounded-xl !shadow-sm !border-slate-200">
+          <Form
+            form={form}
+            layout="vertical"
+            onFinish={edit ? onUpdate : onFinish}
+            size="small"
+          >
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 bg-slate-50 p-5 rounded-xl">
+              {/* Hidden ID */}
+              <Form.Item name="_id" hidden>
+                <Input />
+              </Form.Item>
 
-            {/* Company Name */}
-            <Form.Item
-              name="companyName"
-              label="Company Name"
-              rules={[
-                {
-                  required: true,
-                  message: "Enter Company Name",
-                },
-              ]}
-              className="!mb-0"
-            >
-              <Input placeholder="Company Name" />
-            </Form.Item>
+              {/* Company Name */}
+              <Form.Item
+                name="companyName"
+                label="Company Name"
+                rules={[
+                  {
+                    required: true,
+                    message: "Enter Company Name",
+                  },
+                ]}
+                className="!mb-0"
+              >
+                <Input placeholder="Company Name" />
+              </Form.Item>
 
-            {/* Email */}
-            <Form.Item
-              name="email"
-              label="Email"
-              rules={[
-                {
-                  required: true,
-                  message: "Enter Email",
-                },
-              ]}
-              className="!mb-0"
-            >
-              <Input type="email" placeholder="Company Email" />
-            </Form.Item>
+              {/* Email */}
+              <Form.Item
+                name="email"
+                label="Email"
+                rules={[
+                  {
+                    required: true,
+                    message: "Enter Email",
+                  },
+                ]}
+                className="!mb-0"
+              >
+                <Input type="email" placeholder="Company Email" />
+              </Form.Item>
 
-            {/* Mobile */}
-            <Form.Item name="mobile" label="Mobile" className="!mb-0">
-              <Input placeholder="Mobile Number" />
-            </Form.Item>
+              {/* Mobile */}
+              <Form.Item name="mobile" label="Mobile" className="!mb-0">
+                <Input placeholder="Mobile Number" />
+              </Form.Item>
 
-            {/* Address */}
-            <Form.Item name="address" label="Address" className="!mb-0">
-              <Input placeholder="Company Address" />
-            </Form.Item>
+              {/* Address */}
+              <Form.Item name="address" label="Address" className="!mb-0">
+                <Input placeholder="Company Address" />
+              </Form.Item>
 
-            {/* Website */}
-            <Form.Item name="website" label="Website" className="!mb-0">
-              <Input placeholder="www.example.com" />
-            </Form.Item>
+              {/* Website */}
+              <Form.Item name="website" label="Website" className="!mb-0">
+                <Input placeholder="www.example.com" />
+              </Form.Item>
 
-            {/* Logo */}
-            <Form.Item
-              name="logo"
-              label="Company Logo"
-              valuePropName="fileList"
-              getValueFromEvent={(e) => e?.fileList}
-              className="!mb-0"
-            >
-            <Upload
-  maxCount={1}
-  beforeUpload={(file) => {
-    const maxSize = 500 * 1024; // 500 KB
+              {/* Logo */}
+              <Form.Item
+                name="logo"
+                label="Company Logo"
+                valuePropName="fileList"
+                getValueFromEvent={(e) => e?.fileList}
+                className="!mb-0"
+              >
+                <Upload
+                  maxCount={1}
+                  beforeUpload={(file) => {
+                    const maxSize = 500 * 1024; // 500 KB
 
-    if (file.size > maxSize) {
-      toast.error("Logo size must not exceed 500 KB");
-      return Upload.LIST_IGNORE;
-    }
+                    if (file.size > maxSize) {
+                      toast.error("Logo size must not exceed 500 KB");
+                      return Upload.LIST_IGNORE;
+                    }
 
-    return false;
-  }}
->
-  <Button icon={<UploadOutlined />}>Select Logo</Button>
-</Upload>
-            </Form.Item>
+                    return false;
+                  }}
+                >
+                  <Button icon={<UploadOutlined />}>Select Logo</Button>
+                </Upload>
+              </Form.Item>
 
-            {/* Primary Color */}
-            <Form.Item
-              name="primaryColor"
-              label="Primary Color"
-              initialValue="#059669"
-              className="!mb-0"
-            >
-              <Input type="color" />
-            </Form.Item>
+              {/* Primary Color */}
+              <Form.Item
+                name="primaryColor"
+                label="Primary Color"
+                initialValue="#059669"
+                className="!mb-0"
+              >
+                <Input type="color" />
+              </Form.Item>
 
-            {/* Secondary Color */}
-            <Form.Item
-              name="secondaryColor"
-              label="Secondary Color"
-              initialValue="#0f172a"
-              className="!mb-0"
-            >
-              <Input type="color" />
-            </Form.Item>
+              {/* Secondary Color */}
+              <Form.Item
+                name="secondaryColor"
+                label="Secondary Color"
+                initialValue="#0f172a"
+                className="!mb-0"
+              >
+                <Input type="color" />
+              </Form.Item>
 
-            {/* Footer Text */}
-            <Form.Item
-              name="footerText"
-              label="Footer Text"
-              className="!mb-0 xl:col-span-2"
-            >
-              <Input.TextArea
-                rows={2}
-                placeholder="Thank you for your business"
-              />
-            </Form.Item>
+              {/* Footer Text */}
+              <Form.Item
+                name="footerText"
+                label="Footer Text"
+                className="!mb-0 xl:col-span-2"
+              >
+                <Input.TextArea
+                  rows={2}
+                  placeholder="Thank you for your business"
+                />
+              </Form.Item>
 
-            {/* Submit */}
-            <Form.Item
-              className="
+              {/* Submit */}
+              <Form.Item
+                className="
       col-span-1 
       md:col-span-2 
       xl:col-span-4 
       !mt-6 
       !mb-0
       "
-            >
-              <Button
-                type="text"
-                style={{
-                  backgroundColor: edit ? "#f59e0b" : "#059669",
-                }}
-                htmlType="submit"
-                className="
+              >
+                <Button
+                  type="text"
+                  style={{
+                    backgroundColor: edit ? "#f59e0b" : "#059669",
+                  }}
+                  htmlType="submit"
+                  className="
         !rounded-md
         !w-full
         !h-10
         !font-semibold
         !text-white
         "
-              >
-                {edit ? "Update Branding" : "Create Branding"}
-              </Button>
-            </Form.Item>
-          </div>
-        </Form>
-      </Card>
+                >
+                  {edit ? "Update Branding" : "Create Branding"}
+                </Button>
+                {edit && (
+  <Button
+    className="!w-full !mt-2"
+    onClick={() => {
+      form.resetFields();
+      setEdit(false);
+    }}
+  >
+    Cancel
+  </Button>
+)}
+              </Form.Item>
+            </div>
+          </Form>
+        </Card>
+      )}
 
       <Card className="!mt-6 !rounded-xl !shadow-sm">
         <h2 className="text-lg font-semibold text-slate-700 mb-3">

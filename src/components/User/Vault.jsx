@@ -69,6 +69,8 @@ const Vault = () => {
   const [selectedCurrency, setSelectedCurrency] = useState("");
   const [resultText, setResultText] = useState("");
   const [searchText, setSearchText] = useState("");
+  const [todayVaultPage, setTodayVaultPage] = useState(1);
+  const [allVaultPage, setAllVaultPage] = useState(1);
 
   const dispatch = useDispatch();
   const [form] = Form.useForm();
@@ -93,17 +95,31 @@ const Vault = () => {
   const { data, error } = useSWR("/api/vault/read", fetcher);
   const Vaults = data?.data || [];
 
+  const lastVaultTransaction = [...Vaults]
+  .filter(
+    (item) =>
+      item.transactionId &&
+      item.isEdit !== false &&
+      dayjs(item.createdAt).isValid(),
+  )
+  .sort(
+    (a, b) =>
+      dayjs(b.createdAt).valueOf() - dayjs(a.createdAt).valueOf(),
+  )[0];
+
+
+
   const onFinish = async (values) => {
     if (Array.isArray(values.accountNo)) {
       values.accountNo = values.accountNo[0];
     }
 
-    const vaultData = {
-      ...values,
-      isActive: true,
-    };
-
-    console.log("Sending:", vaultData);
+ const vaultData = {
+  ...values,
+  transactionId: `${userInfo?.employeeId}-${myBranch}-${values.transactionId}`,
+  isActive: true,
+};
+  
 
     try {
       await http().post("/api/vault/create", vaultData);
@@ -1518,9 +1534,16 @@ const Vault = () => {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
-              <Button
-                type="primary"
+          <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+  <div className="rounded-lg border border-blue-300/40 bg-white/10 px-4 py-2">
+    <p className="text-xs text-blue-200">Last Transaction ID</p>
+    <p className="text-sm font-bold text-white">
+      {lastVaultTransaction?.transactionId || "No records yet"}
+    </p>
+  </div>
+
+  <Button
+    type="primary"
                 size="middle"
                 icon={<PlusOutlined />}
                 onClick={() => {
@@ -1941,6 +1964,16 @@ const Vault = () => {
                     Transaction References
                   </span>
                 </div>
+                {!edit && (
+  <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2">
+    <p className="text-xs font-medium text-blue-700">
+      Last Manual Vault Transaction ID
+    </p>
+    <p className="text-sm font-bold text-slate-800">
+      {lastVaultTransaction?.transactionId || "No records yet"}
+    </p>
+  </div>
+)}
 
                 <Row gutter={[16, 4]}>
                   <Col xs={24} md={12}>
@@ -2020,7 +2053,11 @@ const Vault = () => {
                   allowClear
                   size="middle"
                   value={searchText}
-                  onChange={(e) => setSearchText(e.target.value)}
+                  onChange={(e) => {
+                    setSearchText(e.target.value);
+                    setTodayVaultPage(1);
+                    setAllVaultPage(1);
+                  }}
                 />
               </div>
             </div>
@@ -2038,21 +2075,61 @@ const Vault = () => {
                   </span>
                 ),
                 children: (
-                  <Table
-                    size="small"
-                    rowKey="_id"
-                    dataSource={filterData(todayVault)}
-                    columns={columns}
-                    pagination={{
-                      pageSize: 6,
-                      showSizeChanger: true,
-                      pageSizeOptions: ["6", "10", "20", "50"],
-                      showTotal: (total, range) =>
-                        `${range[0]}-${range[1]} of ${total} records`,
-                    }}
-                    sticky
-                    scroll={{ x: "max-content" }}
-                  />
+                  <>
+                    <Table
+                      size="small"
+                      rowKey="_id"
+                      dataSource={filterData(todayVault).slice(
+                        (todayVaultPage - 1) * 10,
+                        todayVaultPage * 10,
+                      )}
+                      columns={columns}
+                      pagination={false}
+                      sticky
+                      scroll={{ x: "max-content" }}
+                    />
+
+                    {(() => {
+                      const totalPages = Math.max(
+                        1,
+                        Math.ceil(filterData(todayVault).length / 10),
+                      );
+
+                      return (
+                        <div className="flex items-center justify-end gap-2 px-4 py-3">
+                          <Button
+                            size="small"
+                            disabled={todayVaultPage === 1}
+                            onClick={() => setTodayVaultPage(1)}
+                          >
+                            «
+                          </Button>
+                          <Button
+                            size="small"
+                            disabled={todayVaultPage === 1}
+                            onClick={() => setTodayVaultPage((p) => p - 1)}
+                          >
+                            ‹
+                          </Button>
+                          <span className="px-2 text-sm">{todayVaultPage}</span>
+                          <Button
+                            size="small"
+                            disabled={todayVaultPage >= totalPages}
+                            onClick={() => setTodayVaultPage((p) => p + 1)}
+                          >
+                            ›
+                          </Button>
+                          <Button
+                            size="small"
+                            disabled={todayVaultPage >= totalPages}
+                            onClick={() => setTodayVaultPage(totalPages)}
+                          >
+                            »
+                          </Button>
+                        </div>
+                      );
+                    })()}
+                  </>
                 ),
               },
               {
@@ -2061,21 +2138,63 @@ const Vault = () => {
                   <span className="font-semibold text-blue-700">All Vault</span>
                 ),
                 children: (
-                  <Table
-                    size="small"
-                    rowKey="_id"
-                    dataSource={filterData(Vaults)}
-                    columns={columns}
-                    pagination={{
-                      pageSize: 10,
-                      showSizeChanger: true,
-                      pageSizeOptions: ["10", "20", "50", "100"],
-                      showTotal: (total, range) =>
-                        `${range[0]}-${range[1]} of ${total} records`,
-                    }}
-                    sticky
-                    scroll={{ x: "max-content" }}
-                  />
+                  <>
+                    <Table
+                      size="small"
+                      rowKey="_id"
+                      dataSource={filterData(Vaults).slice(
+                        (allVaultPage - 1) * 10,
+                        allVaultPage * 10,
+                      )}
+                      columns={columns}
+                      pagination={false}
+                      sticky
+                      scroll={{ x: "max-content" }}
+                    />
+
+                    {(() => {
+                      const totalPages = Math.max(
+                        1,
+                        Math.ceil(filterData(Vaults).length / 10),
+                      );
+
+                      return (
+                        <div className="flex items-center justify-end gap-2 px-4 py-3">
+                          <Button
+                            size="small"
+                            disabled={allVaultPage === 1}
+                            onClick={() => setAllVaultPage(1)}
+                          >
+                            «
+                          </Button>
+                          <Button
+                            size="small"
+                            disabled={allVaultPage === 1}
+                            onClick={() => setAllVaultPage((p) => p - 1)}
+                          >
+                            ‹
+                          </Button>
+                          <span className="px-2 text-sm">
+                            {allVaultPage} 
+                          </span>
+                          <Button
+                            size="small"
+                            disabled={allVaultPage >= totalPages}
+                            onClick={() => setAllVaultPage((p) => p + 1)}
+                          >
+                            ›
+                          </Button>
+                          <Button
+                            size="small"
+                            disabled={allVaultPage >= totalPages}
+                            onClick={() => setAllVaultPage(totalPages)}
+                          >
+                            »
+                          </Button>
+                        </div>
+                      );
+                    })()}
+                  </>
                 ),
               },
             ]}
