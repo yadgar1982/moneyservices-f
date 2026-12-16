@@ -1850,33 +1850,75 @@ const Transactions = () => {
         generatedTransactionId,
       );
 
-      const originalAmount = Number(rest.amount || 0);
+      // const originalAmount = Number(rest.amount || 0);
 
-      const vaultCreditAmount = originalAmount;
-      const vaultDebitAmount = Math.max(0, originalAmount - commission);
+      // const vaultCreditAmount = originalAmount;
+      // const vaultDebitAmount = Math.max(0, originalAmount - commission);
 
-      const vualtData = {
-        fullname: rest.fullname,
-        user: myUser,
-        branch: myBranch,
-        isEdit: false,
-        accountNo: String(rest.accountNo),
-        currency: selectedCurrency,
-        exchangeRate: rest.exchangeRate ?? rate ?? 1,
+      // const vualtData = {
+      //   fullname: rest.fullname,
+      //   user: myUser,
+      //   branch: myBranch,
+      //   isEdit: false,
+      //   accountNo: String(rest.accountNo),
+      //   currency: selectedCurrency,
+      //   exchangeRate: rest.exchangeRate ?? rate ?? 1,
 
-        // Amount after commission deduction
+      //   // Amount after commission deduction
 
-        credit: rest.transactionType === "credit" ? vaultCreditAmount : 0,
-        debit: rest.transactionType === "debit" ? vaultDebitAmount : 0,
+      //   credit: rest.transactionType === "credit" ? vaultCreditAmount : 0,
+      //   debit: rest.transactionType === "debit" ? vaultDebitAmount : 0,
 
-        transactionId: rest.transactionId,
-        transactionNo: rest.transactionNo,
-        transactionType: rest.transaction,
-        transferNo: rest.transferNo,
+      //   transactionId: rest.transactionId,
+      //   transactionNo: rest.transactionNo,
+      //   transactionType: rest.transaction,
+      //   transferNo: rest.transferNo,
 
-        details:
-          rest.details || `Amount after commission for ${rest.transactionId}`,
-      };
+      //   details:
+      //     rest.details || `Amount after commission for ${rest.transactionId}`,
+      // };
+
+
+
+const originalAmount = Number(rest.amount || 0);
+const secondAmount = Number(rest.finalAmount || 0);
+
+const isCredit = rest.transactionType === "credit";
+
+const vaultAmount = isCredit
+  ? originalAmount
+  : secondAmount;
+
+const vaultCurrency = isCredit
+  ? selectedCurrency
+  : exdCurrency;
+
+const vualtData = {
+  fullname: rest.fullname,
+  user: myUser,
+  branch: myBranch,
+  isEdit: false,
+  accountNo: String(rest.accountNo),
+  currency: vaultCurrency,
+  exchangeRate: rest.exchangeRate ?? rate ?? 1,
+
+  credit: isCredit ? vaultAmount : 0,
+  debit: !isCredit ? vaultAmount : 0,
+
+  transactionId: rest.transactionId,
+  transactionNo: rest.transactionNo,
+  transactionType: rest.transaction,
+  transferNo: rest.transferNo,
+
+  details:
+    rest.details || `Amount after commission for ${rest.transactionId}`,
+};
+
+
+
+
+
+
       // ==========================================
       // BUILD FORM DATA
       // ==========================================
@@ -1921,31 +1963,66 @@ const Transactions = () => {
       // NORMAL CREDIT / DEBIT
       // ==========================================
 
-      if (transactionType !== "transfer" && transactionType !== "exchange") {
-        const calculatedAmount = Number(rest.finalAmount ?? 0);
+      // if (transactionType !== "transfer" && transactionType !== "exchange") {
+      //   const calculatedAmount = Number(rest.finalAmount ?? 0);
 
-        const transactionAmount =
-          rest.transactionType === "credit" ? calculatedAmount : originalAmount;
+      //   const transactionAmount =
+      //     rest.transactionType === "credit" ? calculatedAmount : originalAmount;
 
-        const actualVaultAmount =
-          rest.transactionType === "credit"
-            ? originalAmount
-            : Math.max(0, originalAmount - commission);
+      //   const actualVaultAmount =
+      //     rest.transactionType === "credit"
+      //       ? originalAmount
+      //       : Math.max(0, originalAmount - commission);
 
-        const { finalAmount, ...restValues } = rest;
+      //   const { finalAmount, ...restValues } = rest;
 
-        const formData = buildFormData({
-          ...restValues,
-          user: myUser,
-          branch: myBranch,
-          currency: exdCurrency,
-          amount: transactionAmount,
-          finalAmount: transactionAmount,
-          vaultAmount: actualVaultAmount,
-        });
+      //   const formData = buildFormData({
+      //     ...restValues,
+      //     user: myUser,
+      //     branch: myBranch,
+      //     currency: exdCurrency,
+      //     amount: transactionAmount,
+      //     finalAmount: transactionAmount,
+      //     vaultAmount: actualVaultAmount,
+      //   });
 
-        await http().post("/api/transaction/create", formData);
-      }
+      //   await http().post("/api/transaction/create", formData);
+      // }
+
+
+
+if (transactionType !== "transfer" && transactionType !== "exchange") {
+
+  const calculatedAmount = Number(rest.finalAmount ?? 0);
+
+  const isCredit = rest.transactionType === "credit";
+
+  // CREDIT: second amount goes to transaction
+  // DEBIT: first amount goes to transaction
+  const transactionAmount = isCredit
+    ? calculatedAmount
+    : originalAmount;
+
+  const transactionCurrency = isCredit
+    ? exdCurrency
+    : selectedCurrency;
+
+  const { finalAmount, ...restValues } = rest;
+
+  const formData = buildFormData({
+    ...restValues,
+    user: myUser,
+    branch: myBranch,
+    currency: transactionCurrency,
+    amount: transactionAmount,
+    finalAmount: transactionAmount,
+    vaultAmount: isCredit ? originalAmount : calculatedAmount,
+  });
+
+  await http().post("/api/transaction/create", formData);
+}
+
+
 
       // ==========================================
       // TRANSFER / EXCHANGE
